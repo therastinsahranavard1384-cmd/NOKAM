@@ -1,0 +1,6 @@
+{
+  "name": "NOKAM Coffee Roasters",
+  "description": "Premium minimal and editorial specialty coffee website concept — Phase 01 Header and Hero.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

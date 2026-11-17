@@ -1,0 +1,41 @@
+/* ==========================================================================
+   برند NOKAM Coffee Roasters — توکن‌های سیستم طراحی
+   متغیرهای استاندارد CSS برای نگهداری آسان و انتقال راحت به قالب وردپرس/ووکامرس
+   ========================================================================== */
+
+:root {
+  /* پالت رنگی اصلی */
+  --nokam-bg: #F3EFE7;
+  --nokam-text: #28231F;
+  --nokam-accent: #A77950;
+  --nokam-accent-hover: #8C6340;
+  --nokam-sand: #D8C8B5;
+  --nokam-muted-base: #82786E;
+  --nokam-muted: #665D54; /* تنظیم‌شده برای کنتراست حداقل ۴.۵:۱ روی پس‌زمینه کرم */
+  --nokam-white: #FFFFFF;
+
+  /* حاشیه‌ها و سطوح */
+  --nokam-border: rgba(40, 35, 31, 0.12);
+  --nokam-border-strong: rgba(40, 35, 31, 0.24);
+  --nokam-surface-tint: rgba(216, 200, 181, 0.35);
+  --nokam-backdrop: rgba(40, 35, 31, 0.32);
+
+  /* تایپوگرافی */
+  --nokam-font-display: 'Cormorant Garamond', Georgia, serif;
+  --nokam-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* چیدمان و فاصله‌گذاری */
+  --nokam-container-max: 1280px;
+  --nokam-gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --nokam-header-height-desktop: 84px;
+  --nokam-header-height-mobile: 68px;
+
+  /* انحنای گوشه‌ها و ارتفاع کنترل‌ها */
+  --nokam-radius-sm: 2px;
+  --nokam-radius-md: 4px;
+  --nokam-control-height: 48px;
+
+  /* زمان‌بندی و منحنی حرکت */
+  --nokam-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --nokam-duration: 180ms;
+}

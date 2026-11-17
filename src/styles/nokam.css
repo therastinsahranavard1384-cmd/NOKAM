@@ -1,0 +1,846 @@
+/* ==========================================================================
+   برند NOKAM Coffee Roasters — استایل‌های فاز اول (هدر و بخش هیرو)
+   CSS معنایی و ماژولار، طراحی‌شده برای خوانایی بالا و سازگاری آینده با وردپرس/ووکامرس
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--nokam-bg);
+  color: var(--nokam-text);
+  font-family: var(--nokam-font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background-color: var(--nokam-bg);
+  color: var(--nokam-text);
+  min-height: 100vh;
+}
+
+/* حلقه فوکوس واضح برای دسترسی‌پذیری کیبورد در تمام المان‌های تعاملی */
+:focus-visible {
+  outline: 2px solid var(--nokam-accent);
+  outline-offset: 3px;
+}
+
+.nokam-container {
+  width: 100%;
+  max-width: var(--nokam-container-max);
+  margin-inline: auto;
+  padding-inline: var(--nokam-gutter);
+}
+
+/* لینک پرش مستقیم به محتوای اصلی برای کاربران کیبورد و صفحه‌خوان */
+.nokam-skip-link {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.75rem 1.25rem;
+  background-color: var(--nokam-text);
+  color: var(--nokam-bg);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  border-radius: var(--nokam-radius-sm);
+  transition: top var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-skip-link:focus {
+  top: 1rem;
+}
+
+/* ==========================================================================
+   هدر سایت (Site Header)
+   ========================================================================== */
+
+.nokam-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: rgba(243, 239, 231, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--nokam-border);
+}
+
+.nokam-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: var(--nokam-header-height-mobile);
+}
+
+@media (min-width: 1024px) {
+  .nokam-header__inner {
+    /* گرید سه‌ستونه باعث می‌شود منوی وسط بدون تاثیر از عرض لوگو یا آیکون‌ها دقیقاً مرکز بماند */
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 2rem;
+    min-height: var(--nokam-header-height-desktop);
+  }
+}
+
+/* لوگوی تایپوگرافیک برند */
+.nokam-brand {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-self: start;
+  text-decoration: none;
+  color: var(--nokam-text);
+  flex-shrink: 0;
+  padding-block: 0.25rem;
+}
+
+.nokam-brand__title {
+  font-family: var(--nokam-font-sans);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.nokam-brand__subtitle {
+  margin-top: 0.25rem;
+  font-family: var(--nokam-font-sans);
+  /* اندازه ۱۱ پیکسل باعث خوانایی شفاف حروف فاصله‌دار در مانیتورهای معمولی می‌شود */
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  line-height: 1;
+  color: var(--nokam-muted);
+  white-space: nowrap;
+}
+
+/* ناوبری دسکتاپ */
+.nokam-nav {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .nokam-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: center;
+  }
+}
+
+.nokam-nav__list {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.125rem, 1.9vw, 2.25rem);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nokam-nav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding-block: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0.015em;
+  color: var(--nokam-text);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-nav__link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.25rem;
+  height: 1px;
+  background-color: var(--nokam-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-nav__link:hover,
+.nokam-nav__link--active {
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-nav__link:hover::after,
+.nokam-nav__link--active::after {
+  transform: scaleX(1);
+}
+
+/* آیکون‌های کاربردی هدر (پیش‌نمایش فاز اول) */
+.nokam-header__actions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.nokam-utilities {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .nokam-utilities {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+}
+
+.nokam-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--nokam-radius-sm);
+  background: transparent;
+  color: var(--nokam-text);
+  cursor: pointer;
+  transition:
+    background-color var(--nokam-duration) var(--nokam-ease),
+    color var(--nokam-duration) var(--nokam-ease),
+    border-color var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-icon-btn:hover {
+  background-color: var(--nokam-surface-tint);
+  color: var(--nokam-accent-hover);
+}
+
+/* دکمه باز و بسته کردن منوی موبایل */
+.nokam-menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--nokam-border-strong);
+  border-radius: var(--nokam-radius-sm);
+  background-color: transparent;
+  color: var(--nokam-text);
+  cursor: pointer;
+  transition:
+    background-color var(--nokam-duration) var(--nokam-ease),
+    border-color var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-menu-toggle:hover {
+  background-color: var(--nokam-surface-tint);
+  border-color: var(--nokam-text);
+}
+
+@media (min-width: 1024px) {
+  .nokam-menu-toggle {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   کشوی ناوبری موبایل (Mobile Navigation Drawer)
+   ========================================================================== */
+
+.nokam-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background-color: var(--nokam-backdrop);
+  display: flex;
+  justify-content: flex-end;
+  animation: nokamFadeIn var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-drawer {
+  width: min(100vw, 380px);
+  height: 100%;
+  background-color: var(--nokam-bg);
+  border-left: 1px solid var(--nokam-border);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.25rem var(--nokam-gutter) 2rem;
+  overflow-y: auto;
+  animation: nokamSlideIn var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-drawer__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--nokam-border);
+}
+
+.nokam-drawer__nav {
+  margin-block: 1.75rem;
+}
+
+.nokam-drawer__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.nokam-drawer__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding-inline: 0.25rem;
+  font-size: 1.125rem;
+  font-weight: 400;
+  color: var(--nokam-text);
+  text-decoration: none;
+  border-bottom: 1px solid var(--nokam-border);
+  transition: color var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-drawer__link:hover,
+.nokam-drawer__link--active {
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-drawer__utilities {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--nokam-border);
+}
+
+.nokam-drawer__utilities-label {
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nokam-muted);
+}
+
+.nokam-drawer__utility-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.nokam-drawer__utility-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.625rem 0.875rem;
+  background-color: var(--nokam-white);
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-sm);
+  color: var(--nokam-text);
+  font-family: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: border-color var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-drawer__utility-btn:hover {
+  border-color: var(--nokam-accent);
+}
+
+.nokam-drawer__utility-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.nokam-drawer__utility-note {
+  font-size: 0.75rem;
+  color: var(--nokam-muted);
+}
+
+/* ==========================================================================
+   بخش هیرو (Hero Section)
+   ========================================================================== */
+
+.nokam-hero {
+  padding-block: clamp(2rem, 4.2vw, 4rem);
+}
+
+@media (min-width: 960px) {
+  .nokam-hero {
+    /* وسط‌چین عمودی بخش هیرو در ارتفاع اولیه ویوپورت دسکتاپ */
+    min-height: min(780px, calc(100svh - var(--nokam-header-height-desktop)));
+    display: flex;
+    align-items: center;
+    padding-block: clamp(2.5rem, 4vw, 4rem);
+  }
+}
+
+.nokam-hero__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2.25rem, 4.5vw, 4.5rem);
+  align-items: center;
+}
+
+@media (min-width: 960px) {
+  .nokam-hero__grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(2.75rem, 5.5vw, 5.5rem);
+  }
+}
+
+.nokam-hero__content {
+  max-width: 560px;
+}
+
+.nokam-hero__eyebrow {
+  margin: 0 0 1.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-hero__headline {
+  margin: 0 0 1.5rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(2.75rem, 5.2vw, 4.5rem);
+  /* وزن ۶۰۰ به فونت Cormorant Garamond خوانایی و صلابت بیشتری در نمایشگرهای عادی می‌دهد */
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--nokam-text);
+  text-wrap: balance;
+}
+
+.nokam-hero__copy {
+  margin: 0 0 2.25rem;
+  max-width: 44ch;
+  font-size: clamp(1rem, 1.2vw, 1.0625rem);
+  font-weight: 400;
+  line-height: 1.65;
+  color: var(--nokam-muted);
+}
+
+.nokam-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* سیستم یکپارچه دکمه‌ها */
+.nokam-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--nokam-control-height);
+  padding: 0 1.75rem;
+  font-family: var(--nokam-font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border-radius: var(--nokam-radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--nokam-duration) var(--nokam-ease),
+    color var(--nokam-duration) var(--nokam-ease),
+    border-color var(--nokam-duration) var(--nokam-ease),
+    transform var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-btn--primary {
+  background-color: var(--nokam-text);
+  color: var(--nokam-bg);
+  border-color: var(--nokam-text);
+}
+
+.nokam-btn--primary:hover {
+  background-color: var(--nokam-accent-hover);
+  border-color: var(--nokam-accent-hover);
+  color: var(--nokam-white);
+}
+
+.nokam-btn--secondary {
+  background-color: transparent;
+  color: var(--nokam-text);
+  border-color: var(--nokam-border-strong);
+}
+
+.nokam-btn--secondary:hover {
+  background-color: var(--nokam-sand);
+  border-color: var(--nokam-text);
+}
+
+.nokam-btn:active {
+  transform: translateY(1px);
+}
+
+/* ترکیب‌بندی بخش بصری هیرو */
+.nokam-hero__visual {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  justify-self: start;
+  /* عمق پرسپکتیو برای چرخش بسیار ملایم کادر هنگام حرکت موس */
+  perspective: 1100px;
+}
+
+@media (min-width: 960px) {
+  .nokam-hero__visual {
+    /* محدود کردن عرض متناسب با نسبت ۳:۴ (۰.۷۵) تا کل تصویر در لپ‌تاپ بالای Fold بماند */
+    max-width: min(460px, calc((100svh - 160px) * 0.75));
+    justify-self: end;
+  }
+}
+
+.nokam-hero__frame {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  background-color: var(--nokam-sand);
+  border-radius: var(--nokam-radius-md);
+  overflow: hidden;
+  border: 1px solid var(--nokam-border);
+  box-shadow: 0 18px 42px rgba(40, 35, 31, 0.06);
+  transform: rotateX(var(--nokam-tilt-x, 0deg)) rotateY(var(--nokam-tilt-y, 0deg));
+  transition:
+    transform 420ms var(--nokam-ease),
+    box-shadow 420ms var(--nokam-ease),
+    border-color 420ms var(--nokam-ease);
+}
+
+/* هاله نور ملایم شبیه تابش آفتاب پنجره روی بسته‌بندی هنگام هاور موس */
+.nokam-hero__frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--nokam-glow-x, 50%) var(--nokam-glow-y, 35%),
+    rgba(255, 250, 242, 0.32) 0%,
+    rgba(255, 250, 242, 0) 60%
+  );
+  transition: opacity 420ms var(--nokam-ease);
+}
+
+/* لایه میانی پارالاکس برای جداسازی حرکت موس از حرکت تنفس آرام تصویر */
+.nokam-hero__media {
+  width: 100%;
+  height: 100%;
+  transform: translate3d(var(--nokam-pan-x, 0px), var(--nokam-pan-y, 0px), 0)
+    scale(var(--nokam-hover-scale, 1));
+  transition: transform 460ms var(--nokam-ease);
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-hero__frame:hover {
+    --nokam-hover-scale: 1.045;
+    border-color: var(--nokam-border-strong);
+    box-shadow: 0 28px 60px rgba(40, 35, 31, 0.14);
+  }
+
+  .nokam-hero__frame:hover::after {
+    opacity: 1;
+  }
+}
+
+.nokam-hero__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.nokam-hero__fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  text-align: center;
+  background: linear-gradient(155deg, var(--nokam-sand) 0%, var(--nokam-bg) 100%);
+  color: var(--nokam-text);
+}
+
+.nokam-hero__fallback-title {
+  font-family: var(--nokam-font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.nokam-hero__fallback-note {
+  font-size: 0.875rem;
+  color: var(--nokam-muted);
+  max-width: 28ch;
+}
+
+/* ==========================================================================
+   نوار اعلان پیش‌نمایش فاز اول (فقط هنگام تعامل کاربر نمایش داده می‌شود)
+   ========================================================================== */
+
+.nokam-notice-region {
+  position: fixed;
+  right: var(--nokam-gutter);
+  bottom: 1.25rem;
+  left: var(--nokam-gutter);
+  z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.nokam-notice {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 460px;
+  width: 100%;
+  padding: 0.875rem 1rem 0.875rem 1.125rem;
+  background-color: var(--nokam-white);
+  color: var(--nokam-text);
+  border: 1px solid var(--nokam-border-strong);
+  border-radius: var(--nokam-radius-md);
+  box-shadow: 0 12px 32px rgba(40, 35, 31, 0.08);
+  animation: nokamFadeIn var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-notice__content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.nokam-notice__title {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--nokam-text);
+}
+
+.nokam-notice__message {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--nokam-muted);
+}
+
+.nokam-notice__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  border-radius: var(--nokam-radius-sm);
+  background: transparent;
+  color: var(--nokam-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--nokam-duration) var(--nokam-ease),
+    color var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-notice__close:hover {
+  background-color: var(--nokam-bg);
+  color: var(--nokam-text);
+}
+
+/* ==========================================================================
+   انیمیشن‌های ورود پله‌ای هیرو و حرکت آرام تصویر (فقط در صورت مجاز بودن حرکت)
+   ========================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* استفاده از ویژگی translate به‌جای transform تا حالت :active دکمه‌ها تحت تاثیر قرار نگیرد */
+  .nokam-hero__eyebrow {
+    animation: nokamHeroRise 740ms var(--nokam-ease) 80ms both;
+  }
+
+  .nokam-hero__headline {
+    animation: nokamHeroRise 800ms var(--nokam-ease) 180ms both;
+  }
+
+  .nokam-hero__copy {
+    animation: nokamHeroRise 800ms var(--nokam-ease) 290ms both;
+  }
+
+  /* تاخیر پله‌ای مشخص بین دو دکمه پایین هیرو */
+  .nokam-hero__actions .nokam-btn:nth-child(1) {
+    animation: nokamHeroRise 720ms var(--nokam-ease) 400ms both;
+  }
+
+  .nokam-hero__actions .nokam-btn:nth-child(2) {
+    animation: nokamHeroRise 720ms var(--nokam-ease) 510ms both;
+  }
+
+  .nokam-hero__frame {
+    animation: nokamHeroFade 880ms var(--nokam-ease) 160ms both;
+  }
+
+  /* نشستن نرم اولیه و سپس حرکت تنفس محسوس و آرام تصویر (چرخه ۷.۵ ثانیه‌ای) */
+  .nokam-hero__image {
+    animation:
+      nokamImageSettle 1050ms var(--nokam-ease) 160ms both,
+      nokamImageBreathe 7.5s ease-in-out 1250ms infinite alternate;
+  }
+}
+
+@keyframes nokamHeroRise {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes nokamHeroFade {
+  from {
+    opacity: 0;
+    translate: 0 20px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes nokamImageSettle {
+  from {
+    transform: scale(1.1);
+  }
+  to {
+    transform: scale(1.045);
+  }
+}
+
+@keyframes nokamImageBreathe {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.045);
+  }
+  to {
+    transform: translate3d(0, -8px, 0) scale(1.085);
+  }
+}
+
+@keyframes nokamFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nokamSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ==========================================================================
+   پشتیبانی از حالت کاهش حرکت سیستم (Reduced Motion)
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  /* حذف انیمیشن‌ها و ترنزیشن‌های غیرضروری در سطح کل صفحه */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* توقف کامل جابه‌جایی دکمه‌ها در حالت فشردن */
+  .nokam-btn:active {
+    transform: none;
+  }
+
+  /* توقف پرسپکتیو، پارالاکس، بزرگ‌نمایی و حرکت پویای تصویر هیرو */
+  .nokam-hero__visual {
+    perspective: none;
+  }
+
+  .nokam-hero__media,
+  .nokam-hero__image {
+    transform: none !important;
+    will-change: auto;
+  }
+
+  .nokam-hero__frame {
+    --nokam-hover-scale: 1;
+    --nokam-pan-x: 0px;
+    --nokam-pan-y: 0px;
+    --nokam-tilt-x: 0deg;
+    --nokam-tilt-y: 0deg;
+    transform: none !important;
+  }
+
+  /* حفظ جلوه بصری ثابت سایه و درخشش ملایم روی قاب هیرو بدون جابه‌جایی یا ترنزیشن حرکتی */
+  .nokam-hero__frame::after {
+    background: radial-gradient(
+      circle at 50% 35%,
+      rgba(255, 250, 242, 0.22) 0%,
+      rgba(255, 250, 242, 0) 62%
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
+  .nokam-hero__frame:hover {
+    --nokam-hover-scale: 1;
+    border-color: var(--nokam-border-strong);
+    box-shadow: 0 28px 60px rgba(40, 35, 31, 0.14);
+  }
+
+  .nokam-hero__frame:hover::after {
+    opacity: 1;
+  }
+}
