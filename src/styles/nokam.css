@@ -609,6 +609,483 @@ body {
 }
 
 /* ==========================================================================
+   بخش قهوه‌های منتخب (فاز دوم: Featured Coffees)
+   ========================================================================== */
+
+.nokam-featured {
+  padding-block: clamp(3.75rem, 7vw, 6.25rem);
+  border-top: 1px solid var(--nokam-border);
+  scroll-margin-top: var(--nokam-header-height-mobile);
+}
+
+@media (min-width: 1024px) {
+  .nokam-featured {
+    scroll-margin-top: var(--nokam-header-height-desktop);
+  }
+}
+
+.nokam-featured__header {
+  max-width: 600px;
+  margin-bottom: clamp(2.5rem, 4.5vw, 3.75rem);
+}
+
+.nokam-featured__eyebrow {
+  margin: 0 0 1rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-featured__heading {
+  margin: 0 0 1rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(2.125rem, 3.8vw, 3.125rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--nokam-text);
+  text-wrap: balance;
+}
+
+.nokam-featured__supporting {
+  margin: 0;
+  font-size: clamp(0.9375rem, 1.15vw, 1.0625rem);
+  line-height: 1.65;
+  color: var(--nokam-muted);
+}
+
+/* گرید سه‌ستونه متعادل برای نمایش سه محصول در کنار هم */
+.nokam-featured__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2.25rem, 4vw, 2.75rem);
+}
+
+@media (min-width: 760px) {
+  .nokam-featured__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.5rem, 2.6vw, 2.5rem);
+  }
+}
+
+/* کارت محصول ادیتوریال با تعامل ظریف هاور */
+.nokam-coffee-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.nokam-coffee-card__media {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  background-color: var(--nokam-sand);
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(40, 35, 31, 0.04);
+  transition:
+    border-color 360ms var(--nokam-ease),
+    box-shadow 360ms var(--nokam-ease);
+}
+
+.nokam-coffee-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 520ms var(--nokam-ease);
+  will-change: transform;
+}
+
+.nokam-coffee-card__fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  padding: 1.5rem;
+  text-align: center;
+  background: linear-gradient(155deg, var(--nokam-sand) 0%, var(--nokam-bg) 100%);
+  color: var(--nokam-text);
+}
+
+.nokam-coffee-card__fallback-title {
+  font-family: var(--nokam-font-display);
+  font-size: 1.375rem;
+  font-weight: 500;
+}
+
+.nokam-coffee-card__body {
+  padding-top: 1.375rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.nokam-coffee-card__roast {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-coffee-card__title {
+  margin: 0;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.625rem, 2.2vw, 1.9375rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--nokam-text);
+  transition: color 280ms var(--nokam-ease);
+}
+
+.nokam-coffee-card__description {
+  margin: 0.125rem 0 0;
+  max-width: 34ch;
+  font-size: 0.9375rem;
+  line-height: 1.62;
+  color: var(--nokam-muted);
+}
+
+/* تعامل ظریف هاور کارت‌ها در دسکتاپ بدون تغییر چیدمان */
+@media (hover: hover) and (pointer: fine) {
+  .nokam-coffee-card:hover .nokam-coffee-card__media {
+    border-color: var(--nokam-border-strong);
+    box-shadow: 0 20px 44px rgba(40, 35, 31, 0.09);
+  }
+
+  .nokam-coffee-card:hover .nokam-coffee-card__image {
+    transform: scale(1.035);
+  }
+
+  .nokam-coffee-card:hover .nokam-coffee-card__title {
+    color: var(--nokam-accent-hover);
+  }
+}
+
+/* ==========================================================================
+   بخش فلسفه قهوه (Coffee Philosophy)
+   ========================================================================== */
+
+.nokam-philosophy {
+  padding-block: clamp(4rem, 7.5vw, 6.75rem);
+  border-top: 1px solid var(--nokam-border);
+  scroll-margin-top: var(--nokam-header-height-mobile);
+}
+
+@media (min-width: 1024px) {
+  .nokam-philosophy {
+    scroll-margin-top: var(--nokam-header-height-desktop);
+  }
+}
+
+.nokam-philosophy__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2.25rem, 5vw, 4.5rem);
+  align-items: center;
+}
+
+@media (min-width: 960px) {
+  .nokam-philosophy__grid {
+    /* چیدمان معکوس نسبت به هیرو: تصویر بزرگ‌تر در چپ و متن ادیتوریال در راست */
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: clamp(3rem, 6vw, 5.5rem);
+  }
+}
+
+.nokam-philosophy__media {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  width: 100%;
+  background-color: var(--nokam-sand);
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+  overflow: hidden;
+  box-shadow: 0 16px 38px rgba(40, 35, 31, 0.05);
+  transition:
+    border-color 360ms var(--nokam-ease),
+    box-shadow 360ms var(--nokam-ease);
+}
+
+.nokam-philosophy__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* تراز مرکزی با نسبت ۳:۲ برای حفظ دست، قوری و پنجره بدون بریدگی */
+  object-position: center;
+  transition: transform 560ms var(--nokam-ease);
+  will-change: transform;
+}
+
+.nokam-philosophy__fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  text-align: center;
+  background: linear-gradient(155deg, var(--nokam-sand) 0%, var(--nokam-bg) 100%);
+  color: var(--nokam-text);
+}
+
+.nokam-philosophy__fallback-title {
+  font-family: var(--nokam-font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.nokam-philosophy__fallback-note {
+  font-size: 0.875rem;
+  color: var(--nokam-muted);
+  max-width: 28ch;
+}
+
+.nokam-philosophy__content {
+  max-width: 480px;
+}
+
+.nokam-philosophy__eyebrow {
+  margin: 0 0 1.125rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-philosophy__heading {
+  margin: 0 0 1.375rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(2.125rem, 3.8vw, 3.125rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--nokam-text);
+  text-wrap: balance;
+}
+
+.nokam-philosophy__copy {
+  margin: 0 0 2.125rem;
+  max-width: 44ch;
+  font-size: clamp(0.9375rem, 1.15vw, 1.0625rem);
+  font-weight: 400;
+  line-height: 1.7;
+  color: var(--nokam-muted);
+}
+
+.nokam-philosophy__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.nokam-philosophy__cta {
+  gap: 0.625rem;
+}
+
+.nokam-philosophy__cta-icon {
+  flex-shrink: 0;
+  transition: transform var(--nokam-duration) var(--nokam-ease);
+}
+
+/* تعامل ظریف هاور روی تصویر و دکمه بخش فلسفه در دسکتاپ */
+@media (hover: hover) and (pointer: fine) {
+  .nokam-philosophy__media:hover {
+    border-color: var(--nokam-border-strong);
+    box-shadow: 0 22px 48px rgba(40, 35, 31, 0.09);
+  }
+
+  .nokam-philosophy__media:hover .nokam-philosophy__image {
+    transform: scale(1.025);
+  }
+
+  .nokam-philosophy__cta:hover .nokam-philosophy__cta-icon {
+    transform: translateX(3px);
+  }
+}
+
+/* ==========================================================================
+   بخش راهنمای دم‌آوری (Coffee Guide)
+   ========================================================================== */
+
+.nokam-guide {
+  padding-block: clamp(4rem, 7.5vw, 6.75rem);
+  border-top: 1px solid var(--nokam-border);
+  scroll-margin-top: var(--nokam-header-height-mobile);
+}
+
+@media (min-width: 1024px) {
+  .nokam-guide {
+    scroll-margin-top: var(--nokam-header-height-desktop);
+  }
+}
+
+.nokam-guide__header {
+  max-width: 620px;
+  margin-bottom: clamp(2.5rem, 4.5vw, 3.75rem);
+}
+
+.nokam-guide__eyebrow {
+  margin: 0 0 1rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-guide__heading {
+  margin: 0 0 1rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(2.125rem, 3.8vw, 3.125rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--nokam-text);
+  text-wrap: balance;
+}
+
+.nokam-guide__supporting {
+  margin: 0;
+  font-size: clamp(0.9375rem, 1.15vw, 1.0625rem);
+  line-height: 1.65;
+  color: var(--nokam-muted);
+}
+
+/* گرید سه‌ستونه متعادل برای سه روش دم‌آوری */
+.nokam-guide__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2.25rem, 4vw, 2.75rem);
+}
+
+@media (min-width: 760px) {
+  .nokam-guide__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.5rem, 2.6vw, 2.5rem);
+  }
+}
+
+/* کارت معرفی روش دم‌آوری با نسبت تصویر افقی ۴:۳ متمایز از محصولات عمودی */
+.nokam-guide-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.nokam-guide-card__media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  background-color: var(--nokam-sand);
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(40, 35, 31, 0.04);
+  transition:
+    border-color 360ms var(--nokam-ease),
+    box-shadow 360ms var(--nokam-ease);
+}
+
+.nokam-guide-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 520ms var(--nokam-ease);
+  will-change: transform;
+}
+
+.nokam-guide-card__fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  padding: 1.5rem;
+  text-align: center;
+  background: linear-gradient(155deg, var(--nokam-sand) 0%, var(--nokam-bg) 100%);
+  color: var(--nokam-text);
+}
+
+.nokam-guide-card__fallback-title {
+  font-family: var(--nokam-font-display);
+  font-size: 1.375rem;
+  font-weight: 500;
+}
+
+.nokam-guide-card__body {
+  padding-top: 1.375rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.nokam-guide-card__subtitle {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-guide-card__title {
+  margin: 0;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.625rem, 2.2vw, 1.9375rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--nokam-text);
+  transition: color 280ms var(--nokam-ease);
+}
+
+.nokam-guide-card__description {
+  margin: 0.125rem 0 0;
+  max-width: 34ch;
+  font-size: 0.9375rem;
+  line-height: 1.62;
+  color: var(--nokam-muted);
+}
+
+/* تعامل ظریف هاور کارت‌های راهنمای دم‌آوری در دسکتاپ */
+@media (hover: hover) and (pointer: fine) {
+  .nokam-guide-card:hover .nokam-guide-card__media {
+    border-color: var(--nokam-border-strong);
+    box-shadow: 0 20px 44px rgba(40, 35, 31, 0.09);
+  }
+
+  .nokam-guide-card:hover .nokam-guide-card__image {
+    transform: scale(1.03);
+  }
+
+  .nokam-guide-card:hover .nokam-guide-card__title {
+    color: var(--nokam-accent-hover);
+  }
+}
+
+/* ==========================================================================
    نوار اعلان پیش‌نمایش فاز اول (فقط هنگام تعامل کاربر نمایش داده می‌شود)
    ========================================================================== */
 
@@ -809,7 +1286,11 @@ body {
   }
 
   .nokam-hero__media,
-  .nokam-hero__image {
+  .nokam-hero__image,
+  .nokam-coffee-card__image,
+  .nokam-philosophy__image,
+  .nokam-philosophy__cta-icon,
+  .nokam-guide-card__image {
     transform: none !important;
     will-change: auto;
   }
@@ -842,5 +1323,13 @@ body {
 
   .nokam-hero__frame:hover::after {
     opacity: 1;
+  }
+
+  /* توقف بزرگ‌نمایی عکس کارت‌ها و بخش فلسفه همراه با حفظ سایه و رنگ ثابت هاور */
+  .nokam-coffee-card:hover .nokam-coffee-card__image,
+  .nokam-philosophy__media:hover .nokam-philosophy__image,
+  .nokam-philosophy__cta:hover .nokam-philosophy__cta-icon,
+  .nokam-guide-card:hover .nokam-guide-card__image {
+    transform: none !important;
   }
 }

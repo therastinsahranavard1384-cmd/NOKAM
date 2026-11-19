@@ -1,0 +1,50 @@
+import { useState } from 'react';
+import { Coffee } from 'lucide-react';
+import type { FeaturedCoffee } from '../data/featuredCoffees';
+
+interface CoffeeCardProps {
+  coffee: FeaturedCoffee;
+}
+
+/**
+ * کارت قابل استفاده مجدد برای نمایش هر محصول قهوه در بخش مجموعه منتخب.
+ * شامل قاب تصویر ۳:۴ با Fallback، درجه رُست، نام محصول و توضیح کوتاه بدون قیمت یا دکمه سبد خرید است.
+ */
+export function CoffeeCard({ coffee }: CoffeeCardProps) {
+  // ردیابی خطای بارگذاری تصویر برای نمایش کادر جایگزین تمیز به‌جای قاب شکسته
+  const [imageError, setImageError] = useState(false);
+
+  return (
+    <article className="nokam-coffee-card">
+      <div className="nokam-coffee-card__media">
+        {!imageError ? (
+          <img
+            src={coffee.imageSrc}
+            alt={coffee.imageAlt}
+            width={900}
+            height={1200}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className="nokam-coffee-card__image"
+            onError={() => setImageError(true)}
+          />
+        ) : (
+          <div
+            className="nokam-coffee-card__fallback"
+            role="img"
+            aria-label={`${coffee.name} packaging placeholder`}
+          >
+            <Coffee size={24} strokeWidth={1.4} aria-hidden="true" />
+            <span className="nokam-coffee-card__fallback-title">{coffee.name}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="nokam-coffee-card__body">
+        <p className="nokam-coffee-card__roast">{coffee.roastLevel}</p>
+        <h3 className="nokam-coffee-card__title">{coffee.name}</h3>
+        <p className="nokam-coffee-card__description">{coffee.description}</p>
+      </div>
+    </article>
+  );
+}

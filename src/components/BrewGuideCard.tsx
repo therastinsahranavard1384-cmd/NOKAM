@@ -1,0 +1,50 @@
+import { useState } from 'react';
+import { Coffee } from 'lucide-react';
+import type { CoffeeGuideMethod } from '../data/coffeeGuide';
+
+interface BrewGuideCardProps {
+  method: CoffeeGuideMethod;
+}
+
+/**
+ * کارت قابل استفاده مجدد برای معرفی هر روش دم‌آوری در بخش Coffee Guide.
+ * در این فاز صرفاً اطلاع‌رسانی است و بدون لینک جعلی یا مسیر ناتمام پیاده‌سازی شده است.
+ */
+export function BrewGuideCard({ method }: BrewGuideCardProps) {
+  // ردیابی خطای بارگذاری تصویر برای نمایش کادر جایگزین تمیز به‌جای قاب شکسته
+  const [imageError, setImageError] = useState(false);
+
+  return (
+    <article className="nokam-guide-card">
+      <div className="nokam-guide-card__media">
+        {!imageError ? (
+          <img
+            src={method.imageSrc}
+            alt={method.imageAlt}
+            width={1200}
+            height={900}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className="nokam-guide-card__image"
+            onError={() => setImageError(true)}
+          />
+        ) : (
+          <div
+            className="nokam-guide-card__fallback"
+            role="img"
+            aria-label={`${method.name} brewing guide placeholder`}
+          >
+            <Coffee size={24} strokeWidth={1.4} aria-hidden="true" />
+            <span className="nokam-guide-card__fallback-title">{method.name}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="nokam-guide-card__body">
+        <p className="nokam-guide-card__subtitle">{method.subtitle}</p>
+        <h3 className="nokam-guide-card__title">{method.name}</h3>
+        <p className="nokam-guide-card__description">{method.description}</p>
+      </div>
+    </article>
+  );
+}

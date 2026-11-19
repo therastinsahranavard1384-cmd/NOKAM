@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
+import { CoffeeGuideSection } from './components/CoffeeGuideSection';
+import { CoffeePhilosophySection } from './components/CoffeePhilosophySection';
+import { FeaturedCoffeesSection } from './components/FeaturedCoffeesSection';
 import { HeroSection } from './components/HeroSection';
 import { PhaseNotice } from './components/PhaseNotice';
 import { SiteHeader, type PreviewNoticePayload } from './components/SiteHeader';
 import type { NavItem } from './data/navigation';
 
 /**
- * پوسته اصلی اپلیکیشن NOKAM Coffee Roasters (فاز اول: هدر و هیرو).
- * وضعیت باز بودن منوی موبایل و اعلان‌های پیش‌نمایش فاز اول را هماهنگ می‌کند.
+ * پوسته اصلی اپلیکیشن NOKAM Coffee Roasters (هدر، هیرو، قهوه‌های منتخب، فلسفه قهوه و راهنمای دم‌آوری).
+ * وضعیت باز بودن منوی موبایل و اعلان‌های پیش‌نمایش را هماهنگ می‌کند.
  */
 export default function App() {
   // پیام اطلاع‌رسانی موقت هنگام کلیک کاربر روی بخش‌های مربوط به فازهای بعدی
@@ -29,32 +32,46 @@ export default function App() {
 
   /**
    * مدیریت کلیک روی لینک‌های هدر و منوی موبایل.
-   * لینک Home با احترام به تنظیم کاهش حرکت به بالای صفحه اسکرول می‌شود؛
-   * سایر لینک‌ها پیام شفاف محدوده فاز اول را نمایش می‌دهند.
+   * لینک‌های Home، Coffee Guide و Our Story با احترام به تنظیم کاهش حرکت به بخش متناظر اسکرول می‌شوند؛
+   * سایر لینک‌ها پیام شفاف محدوده فعلی را نمایش می‌دهند.
    */
   const handleSelectNav = (item: NavItem) => {
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    const scrollBehavior: ScrollBehavior = prefersReducedMotion ? 'auto' : 'smooth';
+
     if (item.id === 'home') {
-      const prefersReducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
-      ).matches;
-      window.scrollTo({
-        top: 0,
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-      });
+      window.scrollTo({ top: 0, behavior: scrollBehavior });
       setNotice(null);
       return;
     }
 
+    const sectionMap: Record<string, string> = {
+      'coffee-guide': 'coffee-guide',
+      'our-story': 'coffee-philosophy',
+    };
+
+    const targetId = sectionMap[item.id];
+    if (targetId) {
+      const targetElement = document.getElementById(targetId);
+      if (targetElement) {
+        targetElement.scrollIntoView({ behavior: scrollBehavior, block: 'start' });
+        setNotice(null);
+        return;
+      }
+    }
+
     setNotice({
-      title: `${item.label} — Phase 01 Scope`,
-      message: `The ${item.label} route is planned for a later phase. Phase 01 implements only the header and hero section.`,
+      title: `${item.label} — Upcoming Page`,
+      message: `The ${item.label} route is planned for a later phase. Currently, the homepage showcases the Header, Hero, Featured Coffees, Coffee Philosophy, and Coffee Guide sections.`,
     });
   };
 
   return (
     <>
       <SiteHeader
-        // در فاز اول همیشه Home فعال می‌ماند تا مقدار aria-current="page" واقعی باشد
+        // در حالت فعلی همیشه Home فعال می‌ماند تا مقدار aria-current="page" واقعی باشد
         activeNavId="home"
         isMobileMenuOpen={isMobileMenuOpen}
         onMobileMenuOpenChange={setIsMobileMenuOpen}
@@ -64,6 +81,9 @@ export default function App() {
       {/* غیرفعال‌سازی موقت بخش اصلی هنگام باز بودن منوی موبایل برای حبس فوکوس داخل دیالوگ */}
       <main id="main-content" inert={isMobileMenuOpen || undefined}>
         <HeroSection onTriggerPreviewNotice={setNotice} />
+        <FeaturedCoffeesSection />
+        <CoffeePhilosophySection onTriggerPreviewNotice={setNotice} />
+        <CoffeeGuideSection />
       </main>
       <PhaseNotice notice={notice} onDismiss={() => setNotice(null)} />
     </>

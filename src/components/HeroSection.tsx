@@ -76,23 +76,42 @@ export function HeroSection({ onTriggerPreviewNotice }: HeroSectionProps) {
     frameRef.current.style.setProperty('--nokam-tilt-y', '0deg');
   };
 
-  /** نمایش پیام محدوده فاز اول هنگام کلیک روی دکمه اصلی تا زمان ساخت صفحه فروشگاه */
-  const handleExploreClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+  /** اسکرول نرم به بخش هدف در صفحه (با احترام به تنظیم کاهش حرکت سیستم) */
+  const scrollToSection = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    sectionId: string,
+    fallbackNotice: PreviewNoticePayload
+  ) => {
     event.preventDefault();
-    onTriggerPreviewNotice({
-      title: 'Shop Catalog — Phase 01 Scope',
-      message:
-        'Explore Coffee will link to the product catalog in a future phase. Phase 01 covers the header and hero section.',
+    const targetSection = document.getElementById(sectionId);
+    if (!targetSection) {
+      onTriggerPreviewNotice(fallbackNotice);
+      return;
+    }
+
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    targetSection.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      block: 'start',
     });
   };
 
-  /** نمایش پیام محدوده فاز اول هنگام کلیک روی دکمه دوم تا زمان ساخت صفحه داستان برند */
+  /** اسکرول نرم به بخش قهوه‌های منتخب هنگام کلیک روی Explore Coffee */
+  const handleExploreClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    scrollToSection(event, 'featured-coffees', {
+      title: 'Featured Coffees',
+      message: 'Featured Coffees section is not available on this view.',
+    });
+  };
+
+  /** اسکرول نرم به بخش فلسفه قهوه هنگام کلیک روی Our Story */
   const handleStoryClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    event.preventDefault();
-    onTriggerPreviewNotice({
-      title: 'Our Story — Phase 01 Scope',
+    scrollToSection(event, 'coffee-philosophy', {
+      title: 'Our Story — Upcoming Section',
       message:
-        'The Our Story page is planned for a later phase. Phase 01 covers the header and hero section.',
+        'The Our Story page is planned for a later phase of the NOKAM Coffee Roasters website.',
     });
   };
 
@@ -109,14 +128,14 @@ export function HeroSection({ onTriggerPreviewNotice }: HeroSectionProps) {
 
           <div className="nokam-hero__actions">
             <a
-              href="#shop"
+              href="#featured-coffees"
               className="nokam-btn nokam-btn--primary"
               onClick={handleExploreClick}
             >
               {HERO_COPY.primaryCta}
             </a>
             <a
-              href="#our-story"
+              href="#coffee-philosophy"
               className="nokam-btn nokam-btn--secondary"
               onClick={handleStoryClick}
             >
