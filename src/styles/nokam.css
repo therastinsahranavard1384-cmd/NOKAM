@@ -1086,6 +1086,221 @@ body {
 }
 
 /* ==========================================================================
+   بخش فرآیند برشته‌کاری (Roasting Process)
+   ========================================================================== */
+
+.nokam-roasting {
+  padding-block: clamp(4rem, 7.5vw, 6.75rem);
+  border-top: 1px solid var(--nokam-border);
+  scroll-margin-top: var(--nokam-header-height-mobile);
+}
+
+@media (min-width: 1024px) {
+  .nokam-roasting {
+    scroll-margin-top: var(--nokam-header-height-desktop);
+  }
+}
+
+.nokam-roasting__header {
+  max-width: 620px;
+  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+
+.nokam-roasting__eyebrow {
+  margin: 0 0 1rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-roasting__heading {
+  margin: 0 0 1rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(2.125rem, 3.8vw, 3.125rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--nokam-text);
+  text-wrap: balance;
+}
+
+.nokam-roasting__supporting {
+  margin: 0;
+  font-size: clamp(0.9375rem, 1.15vw, 1.0625rem);
+  line-height: 1.65;
+  color: var(--nokam-muted);
+}
+
+.nokam-roasting__layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2.5rem, 5vw, 4.5rem);
+  align-items: center;
+}
+
+@media (min-width: 960px) {
+  .nokam-roasting__layout {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(3rem, 6vw, 5.5rem);
+  }
+}
+
+/* توالی تایم‌لاین ادیتوریال مراحل ۰۱ تا ۰۳ */
+.nokam-roasting__timeline {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--nokam-border);
+}
+
+.nokam-roasting__stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: 1.25rem;
+  padding-block: clamp(1.625rem, 2.8vw, 2.25rem);
+  padding-inline: 1rem 0.75rem;
+  border-bottom: 1px solid var(--nokam-border);
+  transition: background-color 280ms var(--nokam-ease);
+}
+
+/* نوار عمودی بسیار ظریف در سمت چپ هر مرحله هنگام تعامل موس */
+.nokam-roasting__stage::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background-color: var(--nokam-accent);
+  opacity: 0;
+  transition: opacity 280ms var(--nokam-ease);
+}
+
+.nokam-roasting__step {
+  font-family: var(--nokam-font-display);
+  font-size: clamp(1.75rem, 2.4vw, 2.125rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--nokam-accent-hover);
+  padding-top: 0.1rem;
+  transition: color 280ms var(--nokam-ease);
+}
+
+.nokam-roasting__stage-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.nokam-roasting__stage-title {
+  margin: 0;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.5rem, 2.1vw, 1.8125rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--nokam-text);
+  transition: color 280ms var(--nokam-ease);
+}
+
+.nokam-roasting__stage-copy {
+  margin: 0;
+  max-width: 44ch;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--nokam-muted);
+}
+
+/* قاب عمودی ۳:۴ تصویر صحنه برشته‌کاری قهوه */
+.nokam-roasting__media {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  max-width: 500px;
+  background-color: var(--nokam-sand);
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+  overflow: hidden;
+  box-shadow: 0 18px 42px rgba(40, 35, 31, 0.06);
+  transition:
+    border-color 360ms var(--nokam-ease),
+    box-shadow 360ms var(--nokam-ease);
+}
+
+@media (min-width: 960px) {
+  .nokam-roasting__media {
+    justify-self: end;
+  }
+}
+
+.nokam-roasting__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 560ms var(--nokam-ease);
+  will-change: transform;
+}
+
+.nokam-roasting__fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  text-align: center;
+  background: linear-gradient(155deg, var(--nokam-sand) 0%, var(--nokam-bg) 100%);
+  color: var(--nokam-text);
+}
+
+.nokam-roasting__fallback-title {
+  font-family: var(--nokam-font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.nokam-roasting__fallback-note {
+  font-size: 0.875rem;
+  color: var(--nokam-muted);
+  max-width: 28ch;
+}
+
+/* تعامل ظریف هاور روی مراحل تایم‌لاین و تصویر برشته‌کاری در دسکتاپ */
+@media (hover: hover) and (pointer: fine) {
+  .nokam-roasting__stage:hover {
+    background-color: rgba(216, 200, 181, 0.14);
+  }
+
+  .nokam-roasting__stage:hover::before {
+    opacity: 1;
+  }
+
+  .nokam-roasting__stage:hover .nokam-roasting__stage-title {
+    color: var(--nokam-accent-hover);
+  }
+
+  .nokam-roasting__media:hover {
+    border-color: var(--nokam-border-strong);
+    box-shadow: 0 24px 52px rgba(40, 35, 31, 0.1);
+  }
+
+  .nokam-roasting__media:hover .nokam-roasting__image {
+    transform: scale(1.025);
+  }
+}
+
+/* ==========================================================================
    نوار اعلان پیش‌نمایش فاز اول (فقط هنگام تعامل کاربر نمایش داده می‌شود)
    ========================================================================== */
 
@@ -1290,7 +1505,8 @@ body {
   .nokam-coffee-card__image,
   .nokam-philosophy__image,
   .nokam-philosophy__cta-icon,
-  .nokam-guide-card__image {
+  .nokam-guide-card__image,
+  .nokam-roasting__image {
     transform: none !important;
     will-change: auto;
   }
@@ -1325,11 +1541,12 @@ body {
     opacity: 1;
   }
 
-  /* توقف بزرگ‌نمایی عکس کارت‌ها و بخش فلسفه همراه با حفظ سایه و رنگ ثابت هاور */
+  /* توقف بزرگ‌نمایی عکس بخش‌ها همراه با حفظ سایه و رنگ ثابت هاور */
   .nokam-coffee-card:hover .nokam-coffee-card__image,
   .nokam-philosophy__media:hover .nokam-philosophy__image,
   .nokam-philosophy__cta:hover .nokam-philosophy__cta-icon,
-  .nokam-guide-card:hover .nokam-guide-card__image {
+  .nokam-guide-card:hover .nokam-guide-card__image,
+  .nokam-roasting__media:hover .nokam-roasting__image {
     transform: none !important;
   }
 }

@@ -4,11 +4,12 @@ import { CoffeePhilosophySection } from './components/CoffeePhilosophySection';
 import { FeaturedCoffeesSection } from './components/FeaturedCoffeesSection';
 import { HeroSection } from './components/HeroSection';
 import { PhaseNotice } from './components/PhaseNotice';
+import { RoastingProcessSection } from './components/RoastingProcessSection';
 import { SiteHeader, type PreviewNoticePayload } from './components/SiteHeader';
 import type { NavItem } from './data/navigation';
 
 /**
- * پوسته اصلی اپلیکیشن NOKAM Coffee Roasters (هدر، هیرو، قهوه‌های منتخب، فلسفه قهوه و راهنمای دم‌آوری).
+ * پوسته اصلی اپلیکیشن NOKAM Coffee Roasters (هدر، هیرو، قهوه‌های منتخب، فلسفه قهوه، راهنمای دم‌آوری و فرآیند برشته‌کاری).
  * وضعیت باز بودن منوی موبایل و اعلان‌های پیش‌نمایش را هماهنگ می‌کند.
  */
 export default function App() {
@@ -64,7 +65,7 @@ export default function App() {
 
     setNotice({
       title: `${item.label} — Upcoming Page`,
-      message: `The ${item.label} route is planned for a later phase. Currently, the homepage showcases the Header, Hero, Featured Coffees, Coffee Philosophy, and Coffee Guide sections.`,
+      message: `The ${item.label} route is planned for a later phase. Currently, the homepage showcases the Header, Hero, Featured Coffees, Coffee Philosophy, Coffee Guide, and Roasting Process sections.`,
     });
   };
 
@@ -84,6 +85,7 @@ export default function App() {
         <FeaturedCoffeesSection />
         <CoffeePhilosophySection onTriggerPreviewNotice={setNotice} />
         <CoffeeGuideSection />
+        <RoastingProcessSection />
       </main>
       <PhaseNotice notice={notice} onDismiss={() => setNotice(null)} />
     </>
