@@ -28,29 +28,29 @@ export const NAV_ITEMS: readonly NavItem[] = [
 
 /**
  * دکمه‌های آیکونی بالای هدر.
- * در فاز اول به‌صورت پیش‌نمایش غیرمتصل به سرور هستند و با کلیک، پیام توضیح محدوده فاز اول را نمایش می‌دهند.
+ * در این پیش‌نمایش به‌صورت غیرمتصل به سرور هستند و با کلیک، پیام شفاف غیرفعال بودن را نمایش می‌دهند.
  */
 export const UTILITY_ACTIONS: readonly UtilityAction[] = [
   {
     id: 'search',
     label: 'Search',
-    noticeTitle: 'Search — Phase 01 Preview',
+    noticeTitle: 'Search — Preview Placeholder',
     noticeMessage:
-      'Product search is a visual placeholder in Phase 01 and is not connected to a catalog or backend yet.',
+      'Product search is a visual placeholder and is not connected to a catalog or backend yet.',
   },
   {
     id: 'account',
     label: 'Account',
-    noticeTitle: 'Account — Phase 01 Preview',
+    noticeTitle: 'Account — Preview Placeholder',
     noticeMessage:
-      'Customer accounts are not active in Phase 01. Authentication is reserved for a later phase.',
+      'Customer accounts are not active yet. Authentication is reserved for a later phase.',
   },
   {
     id: 'bag',
     label: 'Bag',
-    noticeTitle: 'Shopping Bag — Phase 01 Preview',
+    noticeTitle: 'Shopping Bag — Preview Placeholder',
     noticeMessage:
-      'The shopping bag is a non-functional visual placeholder in Phase 01. Cart and checkout come in a later phase.',
+      'The shopping bag is a non-functional visual placeholder. Cart and checkout are reserved for a later phase.',
   },
 ];
 

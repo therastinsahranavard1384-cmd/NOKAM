@@ -5,11 +5,12 @@ import { FeaturedCoffeesSection } from './components/FeaturedCoffeesSection';
 import { HeroSection } from './components/HeroSection';
 import { PhaseNotice } from './components/PhaseNotice';
 import { RoastingProcessSection } from './components/RoastingProcessSection';
+import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader, type PreviewNoticePayload } from './components/SiteHeader';
 import type { NavItem } from './data/navigation';
 
 /**
- * پوسته اصلی اپلیکیشن NOKAM Coffee Roasters (هدر، هیرو، قهوه‌های منتخب، فلسفه قهوه، راهنمای دم‌آوری و فرآیند برشته‌کاری).
+ * پوسته اصلی اپلیکیشن NOKAM Coffee Roasters (هدر، هیرو، قهوه‌های منتخب، فلسفه قهوه، راهنمای دم‌آوری، فرآیند برشته‌کاری و فوتر).
  * وضعیت باز بودن منوی موبایل و اعلان‌های پیش‌نمایش را هماهنگ می‌کند.
  */
 export default function App() {
@@ -87,6 +88,7 @@ export default function App() {
         <CoffeeGuideSection />
         <RoastingProcessSection />
       </main>
+      <SiteFooter isInert={isMobileMenuOpen} />
       <PhaseNotice notice={notice} onDismiss={() => setNotice(null)} />
     </>
   );

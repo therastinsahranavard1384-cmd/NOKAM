@@ -174,7 +174,7 @@ export function SiteHeader({
             <div
               className="nokam-utilities"
               role="group"
-              aria-label="Storefront utilities (Phase 01 preview)"
+              aria-label="Storefront utilities (visual preview)"
             >
               {UTILITY_ACTIONS.map((action) => (
                 <button
@@ -182,8 +182,8 @@ export function SiteHeader({
                   type="button"
                   className="nokam-icon-btn"
                   data-phase-preview="true"
-                  aria-label={`${action.label} — Phase 01 visual preview`}
-                  title={`${action.label} (Phase 01 preview)`}
+                  aria-label={`${action.label} — visual preview placeholder`}
+                  title={`${action.label} (Preview placeholder)`}
                   onClick={() => handleUtilityClick(action)}
                 >
                   {renderUtilityIcon(action.id)}
@@ -271,7 +271,7 @@ export function SiteHeader({
 
             <div className="nokam-drawer__utilities">
               <p className="nokam-drawer__utilities-label">
-                Utilities (Phase 01 Preview)
+                Utilities (Preview)
               </p>
               <div className="nokam-drawer__utility-list">
                 {UTILITY_ACTIONS.map((action) => (
@@ -280,7 +280,7 @@ export function SiteHeader({
                     type="button"
                     className="nokam-drawer__utility-btn"
                     data-phase-preview="true"
-                    aria-label={`${action.label} — Phase 01 visual preview`}
+                    aria-label={`${action.label} — visual preview placeholder`}
                     onClick={() => handleUtilityClick(action, true)}
                   >
                     <span className="nokam-drawer__utility-name">

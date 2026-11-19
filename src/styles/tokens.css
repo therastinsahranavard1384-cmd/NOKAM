@@ -20,6 +20,16 @@
   --nokam-surface-tint: rgba(216, 200, 181, 0.35);
   --nokam-backdrop: rgba(40, 35, 31, 0.32);
 
+  /* پالت اختصاصی فوتر با تم قهوه‌ای عمیق و گرم */
+  --nokam-footer-bg: #302720;
+  --nokam-footer-text: #F3EFE7;
+  --nokam-footer-secondary: #D8C8B5;
+  --nokam-footer-accent: #B88A62;
+  --nokam-footer-border: rgba(216, 200, 181, 0.16);
+  --nokam-footer-border-strong: rgba(216, 200, 181, 0.3);
+  --nokam-footer-surface: rgba(243, 239, 231, 0.06);
+  --nokam-footer-error: #E8A89A;
+
   /* تایپوگرافی */
   --nokam-font-display: 'Cormorant Garamond', Georgia, serif;
   --nokam-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;

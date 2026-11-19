@@ -1300,6 +1300,288 @@ body {
   }
 }
 
+/* متن مخفی بصری صرفاً برای صفحه‌خوان‌ها (مانند برچسب فیلد خبرنامه) */
+.nokam-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ==========================================================================
+   فوتر ادیتوریال سایت با تم قهوه‌ای عمیق و گرم (Site Footer)
+   ========================================================================== */
+
+.nokam-footer {
+  margin-top: clamp(1rem, 2.5vw, 2rem);
+  padding-top: clamp(3.5rem, 6.5vw, 5.25rem);
+  padding-bottom: 2.25rem;
+  background-color: var(--nokam-footer-bg);
+  color: var(--nokam-footer-text);
+  border-top: 1px solid var(--nokam-footer-border-strong);
+}
+
+/* حلقه فوکوس کیبورد با کنتراست مناسب روی پس‌زمینه قهوه‌ای تیره */
+.nokam-footer :focus-visible {
+  outline: 2px solid var(--nokam-footer-accent);
+  outline-offset: 3px;
+}
+
+/* تطبیق رنگ نشان برند NOKAM در فوتر تیره */
+.nokam-footer .nokam-brand {
+  color: var(--nokam-footer-text);
+  transition: color var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-footer .nokam-brand:hover {
+  color: var(--nokam-footer-accent);
+}
+
+.nokam-footer .nokam-brand__subtitle {
+  color: var(--nokam-footer-secondary);
+}
+
+.nokam-footer__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2.25rem, 4vw, 3rem);
+  padding-bottom: clamp(2.75rem, 5vw, 4rem);
+}
+
+@media (min-width: 640px) {
+  .nokam-footer__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .nokam-footer__grid {
+    grid-template-columns:
+      minmax(0, 1.3fr)
+      minmax(0, 0.7fr)
+      minmax(0, 0.7fr)
+      minmax(0, 1.45fr);
+    gap: clamp(2rem, 3.5vw, 3.5rem);
+    align-items: start;
+  }
+}
+
+.nokam-footer__tagline {
+  margin: 1.25rem 0 0;
+  max-width: 28ch;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--nokam-footer-secondary);
+}
+
+.nokam-footer__col-title {
+  margin: 0 0 1.125rem;
+  font-family: var(--nokam-font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--nokam-footer-accent);
+}
+
+.nokam-footer__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.nokam-footer__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding-block: 0.15rem;
+  font-size: 0.9375rem;
+  color: var(--nokam-footer-text);
+  text-decoration: none;
+  transition: color var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-footer__link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background-color: var(--nokam-footer-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-footer__link:hover {
+  color: var(--nokam-footer-accent);
+}
+
+.nokam-footer__link:hover::after {
+  transform: scaleX(1);
+}
+
+/* آیتم‌های غیرفعال بدون صفحه داخلی با تفکیک بصری خوانا روی پس‌زمینه تیره */
+.nokam-footer__placeholder {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 0.15rem;
+  font-size: 0.9375rem;
+  color: var(--nokam-footer-secondary);
+  opacity: 0.78;
+  cursor: default;
+}
+
+.nokam-footer__placeholder--legal {
+  font-size: 0.8125rem;
+}
+
+/* بخش خبرنامه دمو در تم تیره */
+.nokam-footer__newsletter-heading {
+  margin: 0 0 0.625rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.625rem, 2.2vw, 2rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  color: var(--nokam-footer-text);
+}
+
+.nokam-footer__newsletter-copy {
+  margin: 0 0 1.25rem;
+  max-width: 38ch;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--nokam-footer-secondary);
+}
+
+.nokam-footer__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+@media (min-width: 480px) {
+  .nokam-footer__form {
+    flex-direction: row;
+    align-items: stretch;
+  }
+}
+
+.nokam-footer__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--nokam-control-height);
+  padding: 0 1rem;
+  font-family: var(--nokam-font-sans);
+  font-size: 0.875rem;
+  color: var(--nokam-footer-text);
+  background-color: var(--nokam-footer-surface);
+  border: 1px solid var(--nokam-footer-border-strong);
+  border-radius: var(--nokam-radius-sm);
+  transition:
+    background-color var(--nokam-duration) var(--nokam-ease),
+    border-color var(--nokam-duration) var(--nokam-ease),
+    box-shadow var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-footer__input::placeholder {
+  color: var(--nokam-footer-secondary);
+  opacity: 0.72;
+}
+
+.nokam-footer__input:hover {
+  border-color: rgba(216, 200, 181, 0.52);
+  background-color: rgba(243, 239, 231, 0.09);
+}
+
+.nokam-footer__input:focus {
+  outline: none;
+  border-color: var(--nokam-footer-accent);
+  background-color: rgba(243, 239, 231, 0.1);
+  box-shadow: 0 0 0 3px rgba(184, 138, 98, 0.22);
+}
+
+.nokam-footer__input:focus-visible {
+  outline: 2px solid var(--nokam-footer-accent);
+  outline-offset: 2px;
+}
+
+.nokam-footer__input[aria-invalid='true'] {
+  border-color: var(--nokam-footer-error);
+}
+
+/* دکمه Subscribe با کنتراست بالا روی پس‌زمینه قهوه‌ای عمیق */
+.nokam-footer__submit {
+  padding-inline: 1.5rem;
+  background-color: var(--nokam-footer-text);
+  border-color: var(--nokam-footer-text);
+  color: var(--nokam-footer-bg);
+}
+
+.nokam-footer__submit:hover {
+  background-color: var(--nokam-footer-accent);
+  border-color: var(--nokam-footer-accent);
+  color: #231C17;
+}
+
+.nokam-footer__feedback {
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.nokam-footer__feedback--error {
+  color: var(--nokam-footer-error);
+}
+
+.nokam-footer__feedback--demo {
+  color: var(--nokam-footer-secondary);
+}
+
+/* نوار پایین فوتر */
+.nokam-footer__bottom {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--nokam-footer-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+@media (min-width: 640px) {
+  .nokam-footer__bottom {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.nokam-footer__copyright {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--nokam-footer-secondary);
+}
+
+.nokam-footer__legal {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+}
+
 /* ==========================================================================
    نوار اعلان پیش‌نمایش فاز اول (فقط هنگام تعامل کاربر نمایش داده می‌شود)
    ========================================================================== */
