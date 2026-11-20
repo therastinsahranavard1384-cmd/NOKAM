@@ -49,6 +49,7 @@ export default function App() {
       return;
     }
 
+    // نگاشت شناسه لینک‌های منو به بخش‌های موجود در صفحه اصلی
     const sectionMap: Record<string, string> = {
       'coffee-guide': 'coffee-guide',
       'our-story': 'coffee-philosophy',
@@ -64,6 +65,7 @@ export default function App() {
       }
     }
 
+    // برای صفحاتی که هنوز پیاده‌سازی نشده‌اند (مانند Shop، Journal و Contact) اعلان پیش‌نمایش نمایش داده می‌شود
     setNotice({
       title: `${item.label} — Upcoming Page`,
       message: `The ${item.label} route is planned for a later phase. Currently, the homepage showcases the Header, Hero, Featured Coffees, Coffee Philosophy, Coffee Guide, and Roasting Process sections.`,
@@ -88,6 +90,7 @@ export default function App() {
         <CoffeeGuideSection />
         <RoastingProcessSection />
       </main>
+      {/* فوتر ادیتوریال و نوار اعلان وضعیت پیش‌نمایش */}
       <SiteFooter isInert={isMobileMenuOpen} />
       <PhaseNotice notice={notice} onDismiss={() => setNotice(null)} />
     </>

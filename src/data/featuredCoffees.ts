@@ -4,6 +4,7 @@
  * و آماده اتصال به محصولات ووکامرس یا CMS در فازهای بعدی هستند.
  */
 
+/** ساختار داده هر محصول منتخب در صفحه اصلی */
 export interface FeaturedCoffee {
   id: string;
   name: string;

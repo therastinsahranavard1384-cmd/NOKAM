@@ -3,6 +3,7 @@
    CSS معنایی و ماژولار، طراحی‌شده برای خوانایی بالا و سازگاری آینده با وردپرس/ووکامرس
    ========================================================================== */
 
+/* تنظیمات پایه و بازنشانی اولیه استایل‌های مرورگر */
 *,
 *::before,
 *::after {
@@ -33,6 +34,7 @@ body {
   outline-offset: 3px;
 }
 
+/* کانتینر اصلی صفحه با عرض بیشینه و حاشیه ریسپانسیو */
 .nokam-container {
   width: 100%;
   max-width: var(--nokam-container-max);
@@ -403,9 +405,15 @@ body {
   align-items: center;
 }
 
-@media (min-width: 960px) {
+@media (min-width: 768px) {
   .nokam-hero__grid {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(2rem, 4.5vw, 4.5rem);
+  }
+}
+
+@media (min-width: 960px) {
+  .nokam-hero__grid {
     gap: clamp(2.75rem, 5.5vw, 5.5rem);
   }
 }
@@ -427,7 +435,7 @@ body {
   margin: 0 0 1.5rem;
   font-family: var(--nokam-font-display);
   font-optical-sizing: auto;
-  font-size: clamp(2.75rem, 5.2vw, 4.5rem);
+  font-size: clamp(2.5rem, 5.2vw, 4.5rem);
   /* وزن ۶۰۰ به فونت Cormorant Garamond خوانایی و صلابت بیشتری در نمایشگرهای عادی می‌دهد */
   font-weight: 600;
   line-height: 1.04;
@@ -511,6 +519,14 @@ body {
   justify-self: start;
   /* عمق پرسپکتیو برای چرخش بسیار ملایم کادر هنگام حرکت موس */
   perspective: 1100px;
+}
+
+@media (min-width: 768px) {
+  .nokam-hero__visual {
+    /* پر کردن کامل ستون تصویر در تبلت تا فضای خالی جانبی ایجاد نشود */
+    max-width: 100%;
+    justify-self: end;
+  }
 }
 
 @media (min-width: 960px) {
@@ -657,14 +673,21 @@ body {
   color: var(--nokam-muted);
 }
 
-/* گرید سه‌ستونه متعادل برای نمایش سه محصول در کنار هم */
+/* گرید ریسپانسیو کارت‌های قهوه‌های منتخب: تک‌ستونه در موبایل، دوستونه در تبلت و سه‌ستونه از ۹۲۰px */
 .nokam-featured__grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: clamp(2.25rem, 4vw, 2.75rem);
 }
 
-@media (min-width: 760px) {
+@media (min-width: 600px) {
+  .nokam-featured__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.5rem, 3vw, 2.25rem);
+  }
+}
+
+@media (min-width: 920px) {
   .nokam-featured__grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: clamp(1.5rem, 2.6vw, 2.5rem);
@@ -856,7 +879,8 @@ body {
 }
 
 .nokam-philosophy__content {
-  max-width: 480px;
+  /* هماهنگی عرض متن با هدر بخش‌های دیگر در چیدمان تک‌ستونه تبلت پیش از شکستن به دو ستون */
+  max-width: 620px;
 }
 
 .nokam-philosophy__eyebrow {
@@ -882,11 +906,21 @@ body {
 
 .nokam-philosophy__copy {
   margin: 0 0 2.125rem;
-  max-width: 44ch;
+  max-width: 52ch;
   font-size: clamp(0.9375rem, 1.15vw, 1.0625rem);
   font-weight: 400;
   line-height: 1.7;
   color: var(--nokam-muted);
+}
+
+@media (min-width: 960px) {
+  .nokam-philosophy__content {
+    max-width: 480px;
+  }
+
+  .nokam-philosophy__copy {
+    max-width: 44ch;
+  }
 }
 
 .nokam-philosophy__actions {
@@ -969,14 +1003,21 @@ body {
   color: var(--nokam-muted);
 }
 
-/* گرید سه‌ستونه متعادل برای سه روش دم‌آوری */
+/* گرید ریسپانسیو کارت‌های راهنمای دم‌آوری: تک‌ستونه در موبایل، دوستونه در تبلت و سه‌ستونه از ۹۶۰px */
 .nokam-guide__grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: clamp(2.25rem, 4vw, 2.75rem);
 }
 
-@media (min-width: 760px) {
+@media (min-width: 600px) {
+  .nokam-guide__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.5rem, 3vw, 2.25rem);
+  }
+}
+
+@media (min-width: 960px) {
   .nokam-guide__grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: clamp(1.5rem, 2.6vw, 2.5rem);
@@ -1141,9 +1182,15 @@ body {
   align-items: center;
 }
 
-@media (min-width: 960px) {
+@media (min-width: 768px) {
   .nokam-roasting__layout {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(2rem, 4.5vw, 4.5rem);
+  }
+}
+
+@media (min-width: 960px) {
+  .nokam-roasting__layout {
     gap: clamp(3rem, 6vw, 5.5rem);
   }
 }
@@ -1163,7 +1210,8 @@ body {
   grid-template-columns: 3.25rem minmax(0, 1fr);
   gap: 1.25rem;
   padding-block: clamp(1.625rem, 2.8vw, 2.25rem);
-  padding-inline: 1rem 0.75rem;
+  /* در دستگاه‌های لمسی تورفتگی چپ حذف می‌شود تا با هدر بخش هم‌تراز بماند */
+  padding-inline: 0;
   border-bottom: 1px solid var(--nokam-border);
   transition: background-color 280ms var(--nokam-ease);
 }
@@ -1234,8 +1282,16 @@ body {
     box-shadow 360ms var(--nokam-ease);
 }
 
+@media (min-width: 768px) {
+  .nokam-roasting__media {
+    max-width: 100%;
+    justify-self: end;
+  }
+}
+
 @media (min-width: 960px) {
   .nokam-roasting__media {
+    max-width: 500px;
     justify-self: end;
   }
 }
@@ -1276,8 +1332,12 @@ body {
   max-width: 28ch;
 }
 
-/* تعامل ظریف هاور روی مراحل تایم‌لاین و تصویر برشته‌کاری در دسکتاپ */
+/* تعامل ظریف هاور و تورفتگی نوار عمودی فقط برای دستگاه‌های دارای نشانگر دقیق (موس/ترک‌پد) */
 @media (hover: hover) and (pointer: fine) {
+  .nokam-roasting__stage {
+    padding-inline: 1rem 0.75rem;
+  }
+
   .nokam-roasting__stage:hover {
     background-color: rgba(216, 200, 181, 0.14);
   }
@@ -1444,6 +1504,28 @@ body {
   font-size: 0.8125rem;
 }
 
+/* افزایش سطح لمس لینک‌های فوتر در موبایل و تبلت بدون بزرگ‌نمایی غیرضروری در دسکتاپ */
+@media (max-width: 1023px) {
+  .nokam-footer__list {
+    gap: 0.125rem;
+  }
+
+  .nokam-footer__link {
+    min-height: 44px;
+    padding-block: 0.5rem;
+  }
+
+  .nokam-footer__link::after {
+    bottom: 0.5rem;
+  }
+
+  /* هم‌راستایی ریتم عمودی متن‌های غیرفعال در ستون با لینک‌های ۴۴px بدون تبدیل شدن به لینک */
+  .nokam-footer__placeholder:not(.nokam-footer__placeholder--legal) {
+    min-height: 44px;
+    padding-block: 0.5rem;
+  }
+}
+
 /* بخش خبرنامه دمو در تم تیره */
 .nokam-footer__newsletter-heading {
   margin: 0 0 0.625rem;
@@ -1473,6 +1555,14 @@ body {
 @media (min-width: 480px) {
   .nokam-footer__form {
     flex-direction: row;
+    align-items: stretch;
+  }
+}
+
+/* در لپ‌تاپ کوچک (۱۰۲۴px تا ۱۱۹۹px) فرم خبرنامه عمودی می‌شود تا فیلد ایمیل فضای کافی برای تایپ داشته باشد */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .nokam-footer__form {
+    flex-direction: column;
     align-items: stretch;
   }
 }
@@ -1694,6 +1784,7 @@ body {
   }
 }
 
+/* تعریف کلیدفریم‌های انیمیشن ورود پله‌ای، تنفس تصویر و باز شدن کشو/اعلان */
 @keyframes nokamHeroRise {
   from {
     opacity: 0;

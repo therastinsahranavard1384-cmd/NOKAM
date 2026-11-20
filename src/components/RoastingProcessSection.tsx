@@ -31,6 +31,7 @@ export function RoastingProcessSection() {
 
         {/* چیدمان دو ستونه: توالی مراحل برشته‌کاری در چپ و تصویر شاخص در راست */}
         <div className="nokam-roasting__layout">
+          {/* فهرست ترتیبی مراحل سه‌گانه برشته‌کاری (۰۱ تا ۰۳) */}
           <ol className="nokam-roasting__timeline">
             {ROASTING_STAGES.map((stage) => (
               <li key={stage.id} className="nokam-roasting__stage">
@@ -47,6 +48,7 @@ export function RoastingProcessSection() {
             ))}
           </ol>
 
+          {/* قاب تصویر عمودی ۳:۴ صحنه برشته‌کاری همراه با کادر جایگزین */}
           <div className="nokam-roasting__media">
             {!imageError ? (
               <img

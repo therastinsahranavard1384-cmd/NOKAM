@@ -7,11 +7,13 @@ import {
   type UtilityAction,
 } from '../data/navigation';
 
+/** ساختار داده پیام اعلان پیش‌نمایش در گوشه صفحه */
 export interface PreviewNoticePayload {
   title: string;
   message: string;
 }
 
+/** مشخصات ورودی کامپوننت هدر و کشوی منوی موبایل */
 interface SiteHeaderProps {
   activeNavId: string;
   isMobileMenuOpen: boolean;
@@ -43,26 +45,37 @@ export function SiteHeader({
   onSelectNav,
   onTriggerPreviewNotice,
 }: SiteHeaderProps) {
+  // ارجاع‌های DOM برای حبس فوکوس داخل کشو و مدیریت بازگشت فوکوس به دکمه منو
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const toggleBtnRef = useRef<HTMLButtonElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const wasOpenRef = useRef(false);
+  const shouldRestoreFocusRef = useRef(false);
 
-  // مدیریت قفل اسکرول، فوکوس اولیه، بستن با Escape و حبس فوکوس Tab هنگام باز بودن کشوی موبایل
+  // مدیریت قفل اسکرول، فوکوس اولیه، بستن با Escape، حبس فوکوس Tab و بازگرداندن فوکوس پس از رفع inert هدر
   useEffect(() => {
     if (!isMobileMenuOpen) {
+      if (wasOpenRef.current && shouldRestoreFocusRef.current) {
+        shouldRestoreFocusRef.current = false;
+        toggleBtnRef.current?.focus({ preventScroll: true });
+      }
+      wasOpenRef.current = false;
       return;
     }
+
+    wasOpenRef.current = true;
+    shouldRestoreFocusRef.current = false;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    // انتقال فوکوس کیبورد به دکمه بستن پس از باز شدن کشو
-    closeBtnRef.current?.focus();
+    // انتقال فوکوس کیبورد به دکمه بستن پس از باز شدن کشو بدون اسکرول ناخواسته
+    closeBtnRef.current?.focus({ preventScroll: true });
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        shouldRestoreFocusRef.current = true;
         onMobileMenuOpenChange(false);
-        toggleBtnRef.current?.focus();
         return;
       }
 
@@ -94,13 +107,13 @@ export function SiteHeader({
     };
   }, [isMobileMenuOpen, onMobileMenuOpenChange]);
 
-  /** بستن منوی موبایل و بازگرداندن فوکوس کیبورد به دکمه باز کردن منو */
+  /** بستن منوی موبایل از طریق دکمه بستن یا پس‌زمینه و نشانه‌گذاری برای بازگرداندن فوکوس به دکمه همبرگر */
   const closeMobileMenu = () => {
+    shouldRestoreFocusRef.current = true;
     onMobileMenuOpenChange(false);
-    toggleBtnRef.current?.focus();
   };
 
-  /** مدیریت کلیک روی لینک‌های منو در دسکتاپ و موبایل */
+  /** مدیریت کلیک روی لینک‌های منو در دسکتاپ و موبایل بدون بازگرداندن فوکوس مزاحم هنگام اسکرول به بخش‌ها */
   const handleNavClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
     item: NavItem,
@@ -109,8 +122,8 @@ export function SiteHeader({
     event.preventDefault();
     onSelectNav(item);
     if (fromMobile) {
+      shouldRestoreFocusRef.current = false;
       onMobileMenuOpenChange(false);
-      toggleBtnRef.current?.focus();
     }
   };
 
@@ -121,8 +134,8 @@ export function SiteHeader({
       message: action.noticeMessage,
     });
     if (fromMobile) {
+      shouldRestoreFocusRef.current = false;
       onMobileMenuOpenChange(false);
-      toggleBtnRef.current?.focus();
     }
   };
 
@@ -133,11 +146,13 @@ export function SiteHeader({
         id="top"
         inert={isMobileMenuOpen || undefined}
       >
+        {/* لینک دسترسی‌پذیری برای پرش سریع کاربران کیبورد به محتوای اصلی */}
         <a href="#main-content" className="nokam-skip-link">
           Skip to content
         </a>
 
         <div className="nokam-container nokam-header__inner">
+          {/* لوگوی تایپوگرافیک برند با بازگشت به ابتدای صفحه */}
           <a
             href="#top"
             className="nokam-brand"
@@ -148,6 +163,7 @@ export function SiteHeader({
             <span className="nokam-brand__subtitle">COFFEE ROASTERS</span>
           </a>
 
+          {/* منوی اصلی دسکتاپ */}
           <nav className="nokam-nav" aria-label="Primary navigation">
             <ul className="nokam-nav__list">
               {NAV_ITEMS.map((item) => {
@@ -170,6 +186,7 @@ export function SiteHeader({
             </ul>
           </nav>
 
+          {/* بخش ابزارهای هدر (جستجو، حساب، سبد) و دکمه باز کردن منوی موبایل */}
           <div className="nokam-header__actions">
             <div
               className="nokam-utilities"
@@ -230,6 +247,7 @@ export function SiteHeader({
             aria-label="Mobile navigation"
           >
             <div>
+              {/* سرصفحه کشوی موبایل شامل لوگو و دکمه بستن */}
               <div className="nokam-drawer__top">
                 <span className="nokam-brand">
                   <span className="nokam-brand__title">NOKAM</span>
@@ -246,6 +264,7 @@ export function SiteHeader({
                 </button>
               </div>
 
+              {/* فهرست لینک‌های ناوبری داخل کشوی موبایل */}
               <nav className="nokam-drawer__nav" aria-label="Mobile primary navigation">
                 <ul className="nokam-drawer__list">
                   {NAV_ITEMS.map((item) => {
@@ -269,6 +288,7 @@ export function SiteHeader({
               </nav>
             </div>
 
+            {/* ابزارهای پیش‌نمایش فروشگاه در پایین کشوی موبایل */}
             <div className="nokam-drawer__utilities">
               <p className="nokam-drawer__utilities-label">
                 Utilities (Preview)

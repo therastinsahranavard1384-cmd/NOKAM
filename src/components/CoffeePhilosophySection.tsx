@@ -3,6 +3,7 @@ import { ArrowRight, Coffee } from 'lucide-react';
 import { PHILOSOPHY_COPY } from '../data/philosophy';
 import type { PreviewNoticePayload } from './SiteHeader';
 
+/** مشخصات ورودی کامپوننت بخش فلسفه قهوه */
 interface CoffeePhilosophySectionProps {
   onTriggerPreviewNotice: (notice: PreviewNoticePayload) => void;
 }

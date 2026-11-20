@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import type { PreviewNoticePayload } from './SiteHeader';
 
+/** مشخصات ورودی کامپوننت نوار اعلان */
 interface PhaseNoticeProps {
   notice: PreviewNoticePayload | null;
   onDismiss: () => void;
@@ -28,6 +29,7 @@ export function PhaseNotice({ notice, onDismiss }: PhaseNoticeProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [notice, onDismiss]);
 
+  // در صورت نبود پیام فعال، هیچ المانی در DOM رندر نمی‌شود
   if (!notice) {
     return null;
   }
@@ -35,10 +37,12 @@ export function PhaseNotice({ notice, onDismiss }: PhaseNoticeProps) {
   return (
     <div className="nokam-notice-region" role="status" aria-live="polite">
       <div className="nokam-notice">
+        {/* متن عنوان و توضیح اعلان وضعیت */}
         <div className="nokam-notice__content">
           <p className="nokam-notice__title">{notice.title}</p>
           <p className="nokam-notice__message">{notice.message}</p>
         </div>
+        {/* دکمه بستن دستی نوار اعلان */}
         <button
           type="button"
           className="nokam-notice__close"

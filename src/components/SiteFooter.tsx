@@ -8,6 +8,7 @@ import {
   type FooterNavLink,
 } from '../data/footer';
 
+/** مشخصات ورودی کامپوننت فوتر */
 interface SiteFooterProps {
   /** هنگام باز بودن منوی موبایل برای حبس فوکوس داخل کشو، فوتر موقتاً inert می‌شود */
   isInert?: boolean;
@@ -21,6 +22,7 @@ const BASIC_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
  * شامل هویت برند، ستون‌های Explore و Information، فرم دمو خبرنامه و نوار کپی‌رایت است.
  */
 export function SiteFooter({ isInert = false }: SiteFooterProps) {
+  // مقدار ورودی ایمیل و وضعیت پیام بازخورد فرم دمو خبرنامه
   const [email, setEmail] = useState('');
   const [feedback, setFeedback] = useState<{
     type: 'error' | 'demo';
@@ -42,6 +44,7 @@ export function SiteFooter({ isInert = false }: SiteFooterProps) {
     ).matches;
     const behavior: ScrollBehavior = prefersReducedMotion ? 'auto' : 'smooth';
 
+    // در صورت انتخاب Home یا لوگو، صفحه به ابتدای بالا برمی‌گردد
     if (item.targetId === 'top') {
       window.scrollTo({ top: 0, behavior });
       return;
@@ -56,6 +59,7 @@ export function SiteFooter({ isInert = false }: SiteFooterProps) {
     event.preventDefault();
     const trimmedEmail = email.trim();
 
+    // بررسی فرمت اولیه ایمیل پیش از نمایش پیام دمو
     if (!BASIC_EMAIL_PATTERN.test(trimmedEmail)) {
       setFeedback({
         type: 'error',
@@ -64,6 +68,7 @@ export function SiteFooter({ isInert = false }: SiteFooterProps) {
       return;
     }
 
+    // نمایش توضیح شفاف دمو بودن فرم بدون ارسال اطلاعات به بک‌اند
     setFeedback({
       type: 'demo',
       text: FOOTER_NEWSLETTER_COPY.demoNotice,
@@ -187,6 +192,7 @@ export function SiteFooter({ isInert = false }: SiteFooterProps) {
               </button>
             </form>
 
+            {/* پیام بازخورد اعتبارسنجی یا اطلاع‌رسانی دمو خبرنامه */}
             {feedback && (
               <p
                 id="nokam-newsletter-feedback"

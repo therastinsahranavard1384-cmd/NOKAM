@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Coffee } from 'lucide-react';
 import type { FeaturedCoffee } from '../data/featuredCoffees';
 
+/** مشخصات ورودی کارت محصول منتخب */
 interface CoffeeCardProps {
   coffee: FeaturedCoffee;
 }
@@ -16,6 +17,7 @@ export function CoffeeCard({ coffee }: CoffeeCardProps) {
 
   return (
     <article className="nokam-coffee-card">
+      {/* قاب تصویر ۳:۴ بسته‌بندی قهوه همراه با کادر جایگزین در صورت خطای بارگذاری */}
       <div className="nokam-coffee-card__media">
         {!imageError ? (
           <img
@@ -40,6 +42,7 @@ export function CoffeeCard({ coffee }: CoffeeCardProps) {
         )}
       </div>
 
+      {/* مشخصات متنی محصول: درجه رُست، نام و توضیح کوتاه */}
       <div className="nokam-coffee-card__body">
         <p className="nokam-coffee-card__roast">{coffee.roastLevel}</p>
         <h3 className="nokam-coffee-card__title">{coffee.name}</h3>

@@ -3,6 +3,7 @@ import { Coffee } from 'lucide-react';
 import { HERO_COPY } from '../data/navigation';
 import type { PreviewNoticePayload } from './SiteHeader';
 
+/** مشخصات ورودی کامپوننت بخش هیرو */
 interface HeroSectionProps {
   onTriggerPreviewNotice: (notice: PreviewNoticePayload) => void;
 }

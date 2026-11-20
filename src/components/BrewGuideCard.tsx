@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Coffee } from 'lucide-react';
 import type { CoffeeGuideMethod } from '../data/coffeeGuide';
 
+/** مشخصات ورودی کارت راهنمای دم‌آوری */
 interface BrewGuideCardProps {
   method: CoffeeGuideMethod;
 }
@@ -16,6 +17,7 @@ export function BrewGuideCard({ method }: BrewGuideCardProps) {
 
   return (
     <article className="nokam-guide-card">
+      {/* قاب تصویر ۴:۳ روش دم‌آوری همراه با کادر جایگزین در صورت خطای بارگذاری */}
       <div className="nokam-guide-card__media">
         {!imageError ? (
           <img
@@ -40,6 +42,7 @@ export function BrewGuideCard({ method }: BrewGuideCardProps) {
         )}
       </div>
 
+      {/* بدنه متنی کارت شامل زیرعنوان، عنوان روش دم‌آوری و توضیح کوتاه */}
       <div className="nokam-guide-card__body">
         <p className="nokam-guide-card__subtitle">{method.subtitle}</p>
         <h3 className="nokam-guide-card__title">{method.name}</h3>

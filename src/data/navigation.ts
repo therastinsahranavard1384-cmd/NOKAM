@@ -3,12 +3,14 @@
  * جداسازی این داده‌ها از کامپوننت‌ها باعث می‌شود اتصال آینده به منوها و فیلدهای وردپرس/ووکامرس ساده‌تر شود.
  */
 
+/** ساختار داده هر آیتم ناوبری در هدر و کشوی موبایل */
 export interface NavItem {
   id: string;
   label: string;
   href: string;
 }
 
+/** ساختار داده دکمه‌های کاربردی هدر (جستجو، حساب کاربری، سبد خرید) */
 export interface UtilityAction {
   id: 'search' | 'account' | 'bag';
   label: string;
