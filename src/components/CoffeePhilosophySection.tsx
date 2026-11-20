@@ -19,8 +19,7 @@ export function CoffeePhilosophySection({
   const [imageError, setImageError] = useState(false);
 
   /** نمایش پیام شفاف محدوده فعلی هنگام کلیک روی دکمه فلسفه برند تا زمان ساخت صفحه داخلی */
-  const handleDiscoverClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    event.preventDefault();
+  const handleDiscoverClick = () => {
     onTriggerPreviewNotice({
       title: PHILOSOPHY_COPY.noticeTitle,
       message: PHILOSOPHY_COPY.noticeMessage,
@@ -72,8 +71,8 @@ export function CoffeePhilosophySection({
           </h2>
           <p className="nokam-philosophy__copy">{PHILOSOPHY_COPY.supportingText}</p>
           <div className="nokam-philosophy__actions">
-            <a
-              href="#our-story"
+            <button
+              type="button"
               className="nokam-btn nokam-btn--secondary nokam-philosophy__cta"
               onClick={handleDiscoverClick}
             >
@@ -84,7 +83,7 @@ export function CoffeePhilosophySection({
                 className="nokam-philosophy__cta-icon"
                 aria-hidden="true"
               />
-            </a>
+            </button>
           </div>
         </div>
       </div>

@@ -85,7 +85,6 @@ export function SiteFooter({ isInert = false }: SiteFooterProps) {
       ) : (
         <span
           className="nokam-footer__placeholder"
-          aria-disabled="true"
           title="Page not available in this preview"
         >
           {item.label}
@@ -211,7 +210,6 @@ export function SiteFooter({ isInert = false }: SiteFooterProps) {
               <li key={item.id}>
                 <span
                   className="nokam-footer__placeholder nokam-footer__placeholder--legal"
-                  aria-disabled="true"
                   title="Legal page not available in this preview"
                 >
                   {item.label}

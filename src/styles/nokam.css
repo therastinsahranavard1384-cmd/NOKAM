@@ -27,9 +27,9 @@ body {
   min-height: 100vh;
 }
 
-/* حلقه فوکوس واضح برای دسترسی‌پذیری کیبورد در تمام المان‌های تعاملی */
+/* حلقه فوکوس واضح برای دسترسی‌پذیری کیبورد با کنتراست تقویت‌شده (#8C6340) روی زمینه روشن */
 :focus-visible {
-  outline: 2px solid var(--nokam-accent);
+  outline: 2px solid var(--nokam-accent-hover);
   outline-offset: 3px;
 }
 
@@ -1318,7 +1318,6 @@ body {
    ========================================================================== */
 
 .nokam-footer {
-  margin-top: clamp(1rem, 2.5vw, 2rem);
   padding-top: clamp(3.5rem, 6.5vw, 5.25rem);
   padding-bottom: 2.25rem;
   background-color: var(--nokam-footer-bg);
