@@ -51,16 +51,27 @@ export function RoastingProcessSection() {
           {/* قاب تصویر عمودی ۳:۴ صحنه برشته‌کاری همراه با کادر جایگزین */}
           <div className="nokam-roasting__media">
             {!imageError ? (
-              <img
-                src={ROASTING_COPY.imageSrc}
-                alt={ROASTING_COPY.imageAlt}
-                width={900}
-                height={1200}
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                className="nokam-roasting__image"
-                onError={() => setImageError(true)}
-              />
+              /* انتخاب نسخه موبایل WebP زیر ۷۶۸px و نسخه کامل دسکتاپ از ۷۶۸px به بالا */
+              <picture className="nokam-picture">
+                <source
+                  media="(max-width: 767px)"
+                  srcSet={ROASTING_COPY.imageSrcMobile}
+                  type="image/webp"
+                  width={600}
+                  height={804}
+                />
+                <img
+                  src={ROASTING_COPY.imageSrc}
+                  alt={ROASTING_COPY.imageAlt}
+                  width={896}
+                  height={1200}
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="nokam-roasting__image"
+                  onError={() => setImageError(true)}
+                />
+              </picture>
             ) : (
               <div
                 className="nokam-roasting__fallback"

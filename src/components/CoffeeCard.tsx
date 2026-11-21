@@ -23,9 +23,10 @@ export function CoffeeCard({ coffee }: CoffeeCardProps) {
           <img
             src={coffee.imageSrc}
             alt={coffee.imageAlt}
-            width={900}
-            height={1200}
+            width={750}
+            height={1004}
             loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="nokam-coffee-card__image"
             onError={() => setImageError(true)}

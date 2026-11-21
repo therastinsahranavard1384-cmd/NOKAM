@@ -8,8 +8,9 @@ interface HeroSectionProps {
   onTriggerPreviewNotice: (notice: PreviewNoticePayload) => void;
 }
 
-/** مسیر تصویر اختصاصی بسته‌بندی NOKAM ذخیره‌شده در پروژه */
-const HERO_IMAGE_PATH = '/src/assets/images/nokam_packaging_clean_1794859871631.jpg';
+/** مسیرهای نسخه دسکتاپ و موبایل تصویر بسته‌بندی NOKAM با فرمت WebP */
+const HERO_IMAGE_DESKTOP_PATH = '/src/assets/images/nokam_hero_packaging.webp';
+const HERO_IMAGE_MOBILE_PATH = '/src/assets/images/nokam_hero_packaging_sm.webp';
 
 /**
  * بخش هیرو با چیدمان ادیتوریال دو ستونه (متن و دکمه‌ها در چپ، تصویر بسته‌بندی در راست).
@@ -155,16 +156,26 @@ export function HeroSection({ onTriggerPreviewNotice }: HeroSectionProps) {
           >
             {!imageError ? (
               <div className="nokam-hero__media">
-                <img
-                  src={HERO_IMAGE_PATH}
-                  alt="Minimalist matte cream NOKAM Coffee Roasters pouch standing on travertine stone beside roasted coffee beans in warm daylight"
-                  width={900}
-                  height={1200}
-                  className="nokam-hero__image"
-                  referrerPolicy="no-referrer"
-                  fetchPriority="high"
-                  onError={() => setImageError(true)}
-                />
+                {/* انتخاب نسخه سبک‌تر WebP در موبایل (< 768px) و نسخه باکیفیت دسکتاپ با حفظ بارگذاری فوری LCP */}
+                <picture className="nokam-picture">
+                  <source
+                    media="(max-width: 767px)"
+                    srcSet={HERO_IMAGE_MOBILE_PATH}
+                    type="image/webp"
+                    width={600}
+                    height={804}
+                  />
+                  <img
+                    src={HERO_IMAGE_DESKTOP_PATH}
+                    alt="Minimalist matte cream NOKAM Coffee Roasters pouch standing on travertine stone beside roasted coffee beans in warm daylight"
+                    width={896}
+                    height={1200}
+                    className="nokam-hero__image"
+                    referrerPolicy="no-referrer"
+                    fetchPriority="high"
+                    onError={() => setImageError(true)}
+                  />
+                </picture>
               </div>
             ) : (
               <div

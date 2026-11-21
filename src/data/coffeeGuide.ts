@@ -29,7 +29,7 @@ export const COFFEE_GUIDE_METHODS: readonly CoffeeGuideMethod[] = [
     subtitle: 'V60',
     description:
       'A manual brewing method that offers control over extraction and a clean, expressive cup.',
-    imageSrc: '/src/assets/images/nokam_guide_pourover_clean_1795093234863.jpg',
+    imageSrc: '/src/assets/images/nokam_guide_pourover.webp',
     imageAlt:
       'Matte black gooseneck kettle pouring hot water into a ribbed glass V60 pour-over dripper resting on a travertine counter in soft morning light',
   },
@@ -39,7 +39,7 @@ export const COFFEE_GUIDE_METHODS: readonly CoffeeGuideMethod[] = [
     subtitle: 'IMMERSION BREWING',
     description:
       'A simple immersion method that produces a rich-bodied cup with a distinctive texture.',
-    imageSrc: '/src/assets/images/nokam_guide_french_press_1795093007087.jpg',
+    imageSrc: '/src/assets/images/nokam_guide_french_press.webp',
     imageAlt:
       'Minimalist glass and dark matte French press beside a warm stoneware coffee mug and roasted beans on travertine stone in morning sunlight',
   },
@@ -49,7 +49,7 @@ export const COFFEE_GUIDE_METHODS: readonly CoffeeGuideMethod[] = [
     subtitle: 'PRESSURE BREWING',
     description:
       'A concentrated coffee brewed under pressure, known for its intense flavor and rich texture.',
-    imageSrc: '/src/assets/images/nokam_guide_espresso_1795093005205.jpg',
+    imageSrc: '/src/assets/images/nokam_guide_espresso.webp',
     imageAlt:
       'Fresh golden-crema espresso extracting from a matte black bottomless portafilter into a speckled cream ceramic cup on a travertine tray',
   },

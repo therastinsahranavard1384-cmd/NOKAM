@@ -23,9 +23,10 @@ export function BrewGuideCard({ method }: BrewGuideCardProps) {
           <img
             src={method.imageSrc}
             alt={method.imageAlt}
-            width={1200}
-            height={900}
+            width={900}
+            height={672}
             loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="nokam-guide-card__image"
             onError={() => setImageError(true)}

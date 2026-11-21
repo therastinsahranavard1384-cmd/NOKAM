@@ -37,16 +37,27 @@ export function CoffeePhilosophySection({
         {/* ستون چپ: تصویر بزرگ ادیتوریال آیین دم‌آوری قهوه با کادر هماهنگ و Fallback */}
         <div className="nokam-philosophy__media">
           {!imageError ? (
-            <img
-              src={PHILOSOPHY_COPY.imageSrc}
-              alt={PHILOSOPHY_COPY.imageAlt}
-              width={1200}
-              height={800}
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              className="nokam-philosophy__image"
-              onError={() => setImageError(true)}
-            />
+            /* در موبایل (< 640px) نسخه سبک WebP بارگذاری می‌شود؛ تبلت (۷۶۸px) و دسکتاپ نسخه ۱۲۰۰×۸۰۰ را می‌گیرند */
+            <picture className="nokam-picture">
+              <source
+                media="(max-width: 639px)"
+                srcSet={PHILOSOPHY_COPY.imageSrcMobile}
+                type="image/webp"
+                width={720}
+                height={480}
+              />
+              <img
+                src={PHILOSOPHY_COPY.imageSrc}
+                alt={PHILOSOPHY_COPY.imageAlt}
+                width={1200}
+                height={800}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="nokam-philosophy__image"
+                onError={() => setImageError(true)}
+              />
+            </picture>
           ) : (
             <div
               className="nokam-philosophy__fallback"

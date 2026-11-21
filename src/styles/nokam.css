@@ -42,6 +42,13 @@ body {
   padding-inline: var(--nokam-gutter);
 }
 
+/* تضمین پر شدن کامل کادر تصویر هنگام استفاده از تگ ریسپانسیو <picture> */
+.nokam-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* لینک پرش مستقیم به محتوای اصلی برای کاربران کیبورد و صفحه‌خوان */
 .nokam-skip-link {
   position: absolute;

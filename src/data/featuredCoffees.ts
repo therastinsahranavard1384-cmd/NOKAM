@@ -29,7 +29,7 @@ export const FEATURED_COFFEES: readonly FeaturedCoffee[] = [
     roastLevel: 'Light Roast',
     description:
       'Delicate and bright, roasted gently to preserve clean aroma and subtle natural clarity.',
-    imageSrc: '/src/assets/images/nokam_no_01_light_1794921089838.jpg',
+    imageSrc: '/src/assets/images/nokam_no_01_light.webp',
     imageAlt:
       'Minimalist matte ivory NOKAM No.01 Light Roast coffee pouch resting on travertine stone beside roasted beans in warm sunlight',
   },
@@ -39,7 +39,7 @@ export const FEATURED_COFFEES: readonly FeaturedCoffee[] = [
     roastLevel: 'Medium Roast',
     description:
       'Balanced and composed, developed for quiet sweetness and an effortless everyday cup.',
-    imageSrc: '/src/assets/images/nokam_no_02_medium_clean_1794922331302.jpg',
+    imageSrc: '/src/assets/images/nokam_no_02_medium.webp',
     imageAlt:
       'Minimalist matte sand-kraft NOKAM No.02 Medium Roast coffee pouch standing on travertine stone beside roasted beans in warm sunlight',
   },
@@ -49,7 +49,7 @@ export const FEATURED_COFFEES: readonly FeaturedCoffee[] = [
     roastLevel: 'Dark Roast',
     description:
       'Deep and velvety, roasted slowly for a rounded body and a warm, lingering finish.',
-    imageSrc: '/src/assets/images/nokam_no_03_dark_clean_1794922330528.jpg',
+    imageSrc: '/src/assets/images/nokam_no_03_dark.webp',
     imageAlt:
       'Minimalist matte charcoal-espresso NOKAM No.03 Dark Roast coffee pouch standing on travertine stone beside roasted beans in warm sunlight',
   },
