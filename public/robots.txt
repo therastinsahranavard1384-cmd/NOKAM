@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Production Sitemap (uncomment and replace with your production domain when deployed):
+# Sitemap: https://your-production-domain.example/sitemap.xml

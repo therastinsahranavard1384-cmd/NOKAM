@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Coffee } from 'lucide-react';
+import heroDesktopImage from '../assets/images/nokam_hero_packaging.webp';
+import heroMobileImage from '../assets/images/nokam_hero_packaging_sm.webp';
 import { HERO_COPY } from '../data/navigation';
 import type { PreviewNoticePayload } from './SiteHeader';
 
@@ -9,8 +11,8 @@ interface HeroSectionProps {
 }
 
 /** مسیرهای نسخه دسکتاپ و موبایل تصویر بسته‌بندی NOKAM با فرمت WebP */
-const HERO_IMAGE_DESKTOP_PATH = '/src/assets/images/nokam_hero_packaging.webp';
-const HERO_IMAGE_MOBILE_PATH = '/src/assets/images/nokam_hero_packaging_sm.webp';
+const HERO_IMAGE_DESKTOP_PATH = heroDesktopImage;
+const HERO_IMAGE_MOBILE_PATH = heroMobileImage;
 
 /**
  * بخش هیرو با چیدمان ادیتوریال دو ستونه (متن و دکمه‌ها در چپ، تصویر بسته‌بندی در راست).

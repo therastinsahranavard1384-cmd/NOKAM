@@ -12,9 +12,8 @@ export default defineConfig(({command, mode}) => {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies unbundled production .webp files from src/assets/images/ into
+      // dist/src/assets/images/, excluding Hero assets already bundled/hashed into dist/assets/.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -23,10 +22,31 @@ export default defineConfig(({command, mode}) => {
             return;
           }
           const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          const srcImages = path.resolve(__dirname, 'src/assets/images');
+          const distImages = path.resolve(distDir, 'src/assets/images');
+          if (!fs.existsSync(distDir) || !fs.existsSync(srcImages)) {
+            return;
+          }
+          const bundledHeroImages = new Set([
+            'nokam_hero_packaging.webp',
+            'nokam_hero_packaging_sm.webp',
+          ]);
+          const entries = fs.readdirSync(srcImages, {withFileTypes: true});
+          const webpFiles = entries.filter(
+            (entry) =>
+              entry.isFile() &&
+              path.extname(entry.name).toLowerCase() === '.webp' &&
+              !bundledHeroImages.has(entry.name),
+          );
+          if (webpFiles.length === 0) {
+            return;
+          }
+          fs.mkdirSync(distImages, {recursive: true});
+          for (const file of webpFiles) {
+            fs.copyFileSync(
+              path.join(srcImages, file.name),
+              path.join(distImages, file.name),
+            );
           }
         },
       },

@@ -582,7 +582,6 @@ body {
   transform: translate3d(var(--nokam-pan-x, 0px), var(--nokam-pan-y, 0px), 0)
     scale(var(--nokam-hover-scale, 1));
   transition: transform 460ms var(--nokam-ease);
-  will-change: transform;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -590,6 +589,10 @@ body {
     --nokam-hover-scale: 1.045;
     border-color: var(--nokam-border-strong);
     box-shadow: 0 28px 60px rgba(40, 35, 31, 0.14);
+  }
+
+  .nokam-hero__frame:hover .nokam-hero__media {
+    will-change: transform;
   }
 
   .nokam-hero__frame:hover::after {
@@ -728,7 +731,6 @@ body {
   object-fit: cover;
   object-position: center;
   transition: transform 520ms var(--nokam-ease);
-  will-change: transform;
 }
 
 .nokam-coffee-card__fallback {
@@ -796,6 +798,7 @@ body {
 
   .nokam-coffee-card:hover .nokam-coffee-card__image {
     transform: scale(1.035);
+    will-change: transform;
   }
 
   .nokam-coffee-card:hover .nokam-coffee-card__title {
@@ -856,7 +859,6 @@ body {
   /* تراز مرکزی با نسبت ۳:۲ برای حفظ دست، قوری و پنجره بدون بریدگی */
   object-position: center;
   transition: transform 560ms var(--nokam-ease);
-  will-change: transform;
 }
 
 .nokam-philosophy__fallback {
@@ -954,6 +956,7 @@ body {
 
   .nokam-philosophy__media:hover .nokam-philosophy__image {
     transform: scale(1.025);
+    will-change: transform;
   }
 
   .nokam-philosophy__cta:hover .nokam-philosophy__cta-icon {
@@ -1058,7 +1061,6 @@ body {
   object-fit: cover;
   object-position: center;
   transition: transform 520ms var(--nokam-ease);
-  will-change: transform;
 }
 
 .nokam-guide-card__fallback {
@@ -1126,6 +1128,7 @@ body {
 
   .nokam-guide-card:hover .nokam-guide-card__image {
     transform: scale(1.03);
+    will-change: transform;
   }
 
   .nokam-guide-card:hover .nokam-guide-card__title {
@@ -1310,7 +1313,6 @@ body {
   object-fit: cover;
   object-position: center;
   transition: transform 560ms var(--nokam-ease);
-  will-change: transform;
 }
 
 .nokam-roasting__fallback {
@@ -1364,6 +1366,7 @@ body {
 
   .nokam-roasting__media:hover .nokam-roasting__image {
     transform: scale(1.025);
+    will-change: transform;
   }
 }
 
@@ -1921,11 +1924,13 @@ body {
   }
 
   /* توقف بزرگ‌نمایی عکس بخش‌ها همراه با حفظ سایه و رنگ ثابت هاور */
+  .nokam-hero__frame:hover .nokam-hero__media,
   .nokam-coffee-card:hover .nokam-coffee-card__image,
   .nokam-philosophy__media:hover .nokam-philosophy__image,
   .nokam-philosophy__cta:hover .nokam-philosophy__cta-icon,
   .nokam-guide-card:hover .nokam-guide-card__image,
   .nokam-roasting__media:hover .nokam-roasting__image {
     transform: none !important;
+    will-change: auto;
   }
 }
