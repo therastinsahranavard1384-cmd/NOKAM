@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "vite build",
+    "build": "node -e \"const{spawnSync}=require('node:child_process'),p=require('node:path'),v=p.join(p.dirname(require.resolve('vite/package.json')),'bin/vite.js');const r=spawnSync(process.execPath,[v,'build',...process.argv.slice(1)],{stdio:'inherit',env:{...process.env,NODE_ENV:'production'}});process.exit(r.status??1)\"",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"
