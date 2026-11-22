@@ -1,4 +1,3 @@
-import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
@@ -11,7 +10,6 @@ export default defineConfig(({command, mode}) => {
   return {
     plugins: [
       react(),
-      tailwindcss(),
       // Copies unbundled production .webp files from src/assets/images/ into
       // dist/src/assets/images/, excluding Hero assets already bundled/hashed into dist/assets/.
       {
@@ -21,8 +19,8 @@ export default defineConfig(({command, mode}) => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcImages = path.resolve(__dirname, 'src/assets/images');
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const srcImages = path.resolve(import.meta.dirname, 'src/assets/images');
           const distImages = path.resolve(distDir, 'src/assets/images');
           if (!fs.existsSync(distDir) || !fs.existsSync(srcImages)) {
             return;
@@ -53,7 +51,7 @@ export default defineConfig(({command, mode}) => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {
