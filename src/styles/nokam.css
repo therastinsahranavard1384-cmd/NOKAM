@@ -111,6 +111,7 @@ body {
   color: var(--nokam-text);
   flex-shrink: 0;
   padding-block: 0.25rem;
+  touch-action: manipulation;
 }
 
 .nokam-brand__title {
@@ -169,6 +170,7 @@ body {
   text-decoration: none;
   white-space: nowrap;
   flex-shrink: 0;
+  touch-action: manipulation;
   transition: color var(--nokam-duration) var(--nokam-ease);
 }
 
@@ -185,14 +187,27 @@ body {
   transition: transform var(--nokam-duration) var(--nokam-ease);
 }
 
-.nokam-nav__link:hover,
 .nokam-nav__link--active {
   color: var(--nokam-accent-hover);
 }
 
-.nokam-nav__link:hover::after,
 .nokam-nav__link--active::after {
   transform: scaleX(1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-nav__link:hover {
+    color: var(--nokam-accent-hover);
+  }
+
+  .nokam-nav__link:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+.nokam-nav__link:active {
+  color: var(--nokam-accent-hover);
+  transition-duration: 120ms;
 }
 
 /* آیکون‌های کاربردی هدر (پیش‌نمایش فاز اول) */
@@ -229,15 +244,26 @@ body {
   background: transparent;
   color: var(--nokam-text);
   cursor: pointer;
+  touch-action: manipulation;
   transition:
     background-color var(--nokam-duration) var(--nokam-ease),
     color var(--nokam-duration) var(--nokam-ease),
-    border-color var(--nokam-duration) var(--nokam-ease);
+    border-color var(--nokam-duration) var(--nokam-ease),
+    transform 120ms var(--nokam-ease);
 }
 
-.nokam-icon-btn:hover {
+@media (hover: hover) and (pointer: fine) {
+  .nokam-icon-btn:hover {
+    background-color: var(--nokam-surface-tint);
+    color: var(--nokam-accent-hover);
+  }
+}
+
+.nokam-icon-btn:active {
   background-color: var(--nokam-surface-tint);
   color: var(--nokam-accent-hover);
+  transform: scale(0.96);
+  transition-duration: 110ms;
 }
 
 /* دکمه باز و بسته کردن منوی موبایل */
@@ -253,14 +279,25 @@ body {
   background-color: transparent;
   color: var(--nokam-text);
   cursor: pointer;
+  touch-action: manipulation;
   transition:
     background-color var(--nokam-duration) var(--nokam-ease),
-    border-color var(--nokam-duration) var(--nokam-ease);
+    border-color var(--nokam-duration) var(--nokam-ease),
+    transform 120ms var(--nokam-ease);
 }
 
-.nokam-menu-toggle:hover {
+@media (hover: hover) and (pointer: fine) {
+  .nokam-menu-toggle:hover {
+    background-color: var(--nokam-surface-tint);
+    border-color: var(--nokam-text);
+  }
+}
+
+.nokam-menu-toggle:active {
   background-color: var(--nokam-surface-tint);
   border-color: var(--nokam-text);
+  transform: scale(0.96);
+  transition-duration: 110ms;
 }
 
 @media (min-width: 1024px) {
@@ -291,8 +328,9 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 1.25rem var(--nokam-gutter) 2rem;
+  padding: 1.25rem var(--nokam-gutter) max(2rem, calc(1.5rem + env(safe-area-inset-bottom)));
   overflow-y: auto;
+  overscroll-behavior: contain;
   animation: nokamSlideIn var(--nokam-duration) var(--nokam-ease);
 }
 
@@ -328,12 +366,26 @@ body {
   color: var(--nokam-text);
   text-decoration: none;
   border-bottom: 1px solid var(--nokam-border);
-  transition: color var(--nokam-duration) var(--nokam-ease);
+  touch-action: manipulation;
+  transition:
+    color var(--nokam-duration) var(--nokam-ease),
+    background-color var(--nokam-duration) var(--nokam-ease);
 }
 
-.nokam-drawer__link:hover,
 .nokam-drawer__link--active {
   color: var(--nokam-accent-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-drawer__link:hover {
+    color: var(--nokam-accent-hover);
+  }
+}
+
+.nokam-drawer__link:active {
+  color: var(--nokam-accent-hover);
+  background-color: var(--nokam-surface-tint);
+  transition-duration: 110ms;
 }
 
 .nokam-drawer__utilities {
@@ -369,11 +421,24 @@ body {
   font-family: inherit;
   font-size: 0.875rem;
   cursor: pointer;
-  transition: border-color var(--nokam-duration) var(--nokam-ease);
+  touch-action: manipulation;
+  transition:
+    border-color var(--nokam-duration) var(--nokam-ease),
+    background-color var(--nokam-duration) var(--nokam-ease),
+    transform 120ms var(--nokam-ease);
 }
 
-.nokam-drawer__utility-btn:hover {
+@media (hover: hover) and (pointer: fine) {
+  .nokam-drawer__utility-btn:hover {
+    border-color: var(--nokam-accent);
+  }
+}
+
+.nokam-drawer__utility-btn:active {
   border-color: var(--nokam-accent);
+  background-color: var(--nokam-surface-tint);
+  transform: scale(0.99);
+  transition-duration: 110ms;
 }
 
 .nokam-drawer__utility-name {
@@ -484,6 +549,7 @@ body {
   border-radius: var(--nokam-radius-sm);
   border: 1px solid transparent;
   cursor: pointer;
+  touch-action: manipulation;
   transition:
     background-color var(--nokam-duration) var(--nokam-ease),
     color var(--nokam-duration) var(--nokam-ease),
@@ -497,25 +563,39 @@ body {
   border-color: var(--nokam-text);
 }
 
-.nokam-btn--primary:hover {
-  background-color: var(--nokam-accent-hover);
-  border-color: var(--nokam-accent-hover);
-  color: var(--nokam-white);
-}
-
 .nokam-btn--secondary {
   background-color: transparent;
   color: var(--nokam-text);
   border-color: var(--nokam-border-strong);
 }
 
-.nokam-btn--secondary:hover {
-  background-color: var(--nokam-sand);
-  border-color: var(--nokam-text);
+@media (hover: hover) and (pointer: fine) {
+  .nokam-btn--primary:hover {
+    background-color: var(--nokam-accent-hover);
+    border-color: var(--nokam-accent-hover);
+    color: var(--nokam-white);
+  }
+
+  .nokam-btn--secondary:hover {
+    background-color: var(--nokam-sand);
+    border-color: var(--nokam-text);
+  }
 }
 
 .nokam-btn:active {
   transform: translateY(1px);
+  transition-duration: 120ms;
+}
+
+.nokam-btn--primary:active {
+  background-color: var(--nokam-accent-hover);
+  border-color: var(--nokam-accent-hover);
+  color: var(--nokam-white);
+}
+
+.nokam-btn--secondary:active {
+  background-color: var(--nokam-sand);
+  border-color: var(--nokam-text);
 }
 
 /* ترکیب‌بندی بخش بصری هیرو */
@@ -597,6 +677,21 @@ body {
 
   .nokam-hero__frame:hover::after {
     opacity: 1;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .nokam-hero__visual {
+    perspective: none;
+  }
+
+  .nokam-hero__media {
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nokam-hero__frame::after {
+    opacity: var(--nokam-glow-opacity, 0);
+    transition: opacity 280ms var(--nokam-ease);
   }
 }
 
@@ -962,6 +1057,11 @@ body {
   .nokam-philosophy__cta:hover .nokam-philosophy__cta-icon {
     transform: translateX(3px);
   }
+}
+
+.nokam-philosophy__cta:active .nokam-philosophy__cta-icon {
+  transform: translateX(3px);
+  transition-duration: 120ms;
 }
 
 /* ==========================================================================
@@ -1407,8 +1507,15 @@ body {
   transition: color var(--nokam-duration) var(--nokam-ease);
 }
 
-.nokam-footer .nokam-brand:hover {
+@media (hover: hover) and (pointer: fine) {
+  .nokam-footer .nokam-brand:hover {
+    color: var(--nokam-footer-accent);
+  }
+}
+
+.nokam-footer .nokam-brand:active {
   color: var(--nokam-footer-accent);
+  transition-duration: 120ms;
 }
 
 .nokam-footer .nokam-brand__subtitle {
@@ -1475,6 +1582,7 @@ body {
   font-size: 0.9375rem;
   color: var(--nokam-footer-text);
   text-decoration: none;
+  touch-action: manipulation;
   transition: color var(--nokam-duration) var(--nokam-ease);
 }
 
@@ -1491,12 +1599,24 @@ body {
   transition: transform var(--nokam-duration) var(--nokam-ease);
 }
 
-.nokam-footer__link:hover {
-  color: var(--nokam-footer-accent);
+@media (hover: hover) and (pointer: fine) {
+  .nokam-footer__link:hover {
+    color: var(--nokam-footer-accent);
+  }
+
+  .nokam-footer__link:hover::after {
+    transform: scaleX(1);
+  }
 }
 
-.nokam-footer__link:hover::after {
+.nokam-footer__link:active {
+  color: var(--nokam-footer-accent);
+  transition-duration: 120ms;
+}
+
+.nokam-footer__link:active::after {
   transform: scaleX(1);
+  transition-duration: 120ms;
 }
 
 /* آیتم‌های غیرفعال بدون صفحه داخلی با تفکیک بصری خوانا روی پس‌زمینه تیره */
@@ -1599,9 +1719,17 @@ body {
   opacity: 0.72;
 }
 
-.nokam-footer__input:hover {
-  border-color: rgba(216, 200, 181, 0.52);
-  background-color: rgba(243, 239, 231, 0.09);
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  .nokam-footer__input {
+    font-size: 1rem;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-footer__input:hover {
+    border-color: rgba(216, 200, 181, 0.52);
+    background-color: rgba(243, 239, 231, 0.09);
+  }
 }
 
 .nokam-footer__input:focus {
@@ -1628,7 +1756,15 @@ body {
   color: var(--nokam-footer-bg);
 }
 
-.nokam-footer__submit:hover {
+@media (hover: hover) and (pointer: fine) {
+  .nokam-footer__submit:hover {
+    background-color: var(--nokam-footer-accent);
+    border-color: var(--nokam-footer-accent);
+    color: #231C17;
+  }
+}
+
+.nokam-footer__submit:active {
   background-color: var(--nokam-footer-accent);
   border-color: var(--nokam-footer-accent);
   color: #231C17;
@@ -1688,7 +1824,7 @@ body {
 .nokam-notice-region {
   position: fixed;
   right: var(--nokam-gutter);
-  bottom: 1.25rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
   left: var(--nokam-gutter);
   z-index: 50;
   display: flex;
@@ -1745,14 +1881,25 @@ body {
   background: transparent;
   color: var(--nokam-muted);
   cursor: pointer;
+  touch-action: manipulation;
   transition:
     background-color var(--nokam-duration) var(--nokam-ease),
-    color var(--nokam-duration) var(--nokam-ease);
+    color var(--nokam-duration) var(--nokam-ease),
+    transform 120ms var(--nokam-ease);
 }
 
-.nokam-notice__close:hover {
+@media (hover: hover) and (pointer: fine) {
+  .nokam-notice__close:hover {
+    background-color: var(--nokam-bg);
+    color: var(--nokam-text);
+  }
+}
+
+.nokam-notice__close:active {
   background-color: var(--nokam-bg);
   color: var(--nokam-text);
+  transform: scale(0.95);
+  transition-duration: 110ms;
 }
 
 /* ==========================================================================
@@ -1791,6 +1938,11 @@ body {
     animation:
       nokamImageSettle 1050ms var(--nokam-ease) 160ms both,
       nokamImageBreathe 7.5s ease-in-out 1250ms infinite alternate;
+  }
+
+  /* توقف انیمیشن تنفس بی‌نهایت هنگام خروج هیرو از دید بدون توقف ورود اولیه و بدون پرش هنگام بازگشت */
+  .nokam-hero--offscreen .nokam-hero__image {
+    animation-play-state: running, paused;
   }
 }
 
@@ -1872,8 +2024,13 @@ body {
     transition: none !important;
   }
 
-  /* توقف کامل جابه‌جایی دکمه‌ها در حالت فشردن */
-  .nokam-btn:active {
+  /* توقف کامل جابه‌جایی و تغییر مقیاس دکمه‌ها و کنترل‌ها در حالت فشردن */
+  .nokam-btn:active,
+  .nokam-icon-btn:active,
+  .nokam-menu-toggle:active,
+  .nokam-drawer__utility-btn:active,
+  .nokam-notice__close:active,
+  .nokam-footer__link:active::after {
     transform: none;
   }
 
@@ -1887,6 +2044,7 @@ body {
   .nokam-coffee-card__image,
   .nokam-philosophy__image,
   .nokam-philosophy__cta-icon,
+  .nokam-philosophy__cta:active .nokam-philosophy__cta-icon,
   .nokam-guide-card__image,
   .nokam-roasting__image {
     transform: none !important;
@@ -1899,6 +2057,7 @@ body {
     --nokam-pan-y: 0px;
     --nokam-tilt-x: 0deg;
     --nokam-tilt-y: 0deg;
+    --nokam-glow-opacity: 0;
     transform: none !important;
   }
 

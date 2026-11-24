@@ -21,14 +21,23 @@ const HERO_IMAGE_MOBILE_PATH = heroMobileImage;
 export function HeroSection({ onTriggerPreviewNotice }: HeroSectionProps) {
   // ردیابی خطای بارگذاری تصویر برای نمایش کادر جایگزین تمیز به‌جای تصویر شکسته
   const [imageError, setImageError] = useState(false);
-  // ارجاع مستقیم به DOM برای اعمال پارالاکس ۶۰ فریم‌برثانیه بدون ریرندر مجدد React
+  // ارجاع به سکشن هیرو و قاب تصویر برای کنترل دید، پارالاکس ۶۰ فریم‌برثانیه و بهینه‌سازی خارج از دید
+  const sectionRef = useRef<HTMLElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
+  const reducedMotionRef = useRef(false);
+  const rafIdRef = useRef<number | null>(null);
+  const isHeroVisibleRef = useRef(true);
 
-  // پاک‌سازی مقادیر پارالاکس و زاویه سه‌بعدی در صورت فعال شدن حالت کاهش حرکت از تنظیمات سیستم یا DevTools
+  // هماهنگ‌سازی کاهش حرکت، توقف انیمیشن بی‌نهایت خارج از ویوپورت و پارالاکس ملایم اسکرول در موبایل
   useEffect(() => {
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const touchQuery = window.matchMedia('(hover: none) and (pointer: coarse)');
+    let isScrollListening = false;
+
+    reducedMotionRef.current = motionQuery.matches;
+
     const resetMotionVars = () => {
-      if (!motionQuery.matches || !frameRef.current) {
+      if (!frameRef.current) {
         return;
       }
       frameRef.current.style.setProperty('--nokam-pan-x', '0px');
@@ -37,11 +46,130 @@ export function HeroSection({ onTriggerPreviewNotice }: HeroSectionProps) {
       frameRef.current.style.setProperty('--nokam-tilt-y', '0deg');
       frameRef.current.style.setProperty('--nokam-glow-x', '50%');
       frameRef.current.style.setProperty('--nokam-glow-y', '35%');
+      frameRef.current.style.setProperty('--nokam-glow-opacity', '0');
     };
 
-    resetMotionVars();
-    motionQuery.addEventListener('change', resetMotionVars);
-    return () => motionQuery.removeEventListener('change', resetMotionVars);
+    const cancelScheduledFrame = () => {
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+    };
+
+    const updateMobileScrollVars = () => {
+      if (
+        !frameRef.current ||
+        reducedMotionRef.current ||
+        !touchQuery.matches ||
+        !isHeroVisibleRef.current
+      ) {
+        return;
+      }
+
+      const rect = frameRef.current.getBoundingClientRect();
+      const viewportHeight = window.innerHeight || 1;
+      const rawOffset =
+        (rect.top + rect.height * 0.5 - viewportHeight * 0.5) / viewportHeight;
+      const clampedOffset = Math.max(-1, Math.min(1, rawOffset));
+
+      // جابه‌جایی عمودی ظریف و محدود (حداکثر ۸± پیکسل) همراه با هاله نور ملایم حین اسکرول موبایل
+      const panY = -clampedOffset * 8;
+      const scrollRatio = Math.max(0, Math.min(1, (1 - clampedOffset) * 0.5));
+      const glowX = 44 + scrollRatio * 12;
+      const glowY = 26 + scrollRatio * 34;
+      const glowOpacity = Math.max(
+        0,
+        Math.min(0.75, 0.25 + (1 - Math.abs(clampedOffset)) * 0.45)
+      );
+
+      frameRef.current.style.setProperty('--nokam-pan-x', '0px');
+      frameRef.current.style.setProperty('--nokam-pan-y', `${panY.toFixed(2)}px`);
+      frameRef.current.style.setProperty('--nokam-tilt-x', '0deg');
+      frameRef.current.style.setProperty('--nokam-tilt-y', '0deg');
+      frameRef.current.style.setProperty('--nokam-glow-x', `${glowX.toFixed(1)}%`);
+      frameRef.current.style.setProperty('--nokam-glow-y', `${glowY.toFixed(1)}%`);
+      frameRef.current.style.setProperty('--nokam-glow-opacity', glowOpacity.toFixed(2));
+    };
+
+    const handleScroll = () => {
+      if (rafIdRef.current !== null) {
+        return;
+      }
+      rafIdRef.current = window.requestAnimationFrame(() => {
+        rafIdRef.current = null;
+        updateMobileScrollVars();
+      });
+    };
+
+    const syncScrollListener = () => {
+      const shouldListen =
+        isHeroVisibleRef.current && touchQuery.matches && !reducedMotionRef.current;
+
+      if (shouldListen && !isScrollListening) {
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        isScrollListening = true;
+        updateMobileScrollVars();
+      } else if (!shouldListen && isScrollListening) {
+        window.removeEventListener('scroll', handleScroll);
+        isScrollListening = false;
+        cancelScheduledFrame();
+      }
+
+      if (reducedMotionRef.current || !touchQuery.matches) {
+        resetMotionVars();
+      }
+    };
+
+    const handleMotionChange = () => {
+      reducedMotionRef.current = motionQuery.matches;
+      syncScrollListener();
+    };
+
+    const handleTouchChange = () => {
+      syncScrollListener();
+    };
+
+    let observer: IntersectionObserver | null = null;
+    if ('IntersectionObserver' in window && sectionRef.current) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) {
+            return;
+          }
+          isHeroVisibleRef.current = entry.isIntersecting;
+          sectionRef.current?.classList.toggle(
+            'nokam-hero--offscreen',
+            !entry.isIntersecting
+          );
+          syncScrollListener();
+        },
+        {
+          rootMargin: '50px 0px',
+          threshold: 0,
+        }
+      );
+      observer.observe(sectionRef.current);
+    }
+
+    if (reducedMotionRef.current) {
+      resetMotionVars();
+    } else {
+      syncScrollListener();
+    }
+
+    motionQuery.addEventListener('change', handleMotionChange);
+    touchQuery.addEventListener('change', handleTouchChange);
+
+    return () => {
+      observer?.disconnect();
+      if (isScrollListening) {
+        window.removeEventListener('scroll', handleScroll);
+      }
+      cancelScheduledFrame();
+      motionQuery.removeEventListener('change', handleMotionChange);
+      touchQuery.removeEventListener('change', handleTouchChange);
+    };
   }, []);
 
   /**
@@ -49,10 +177,7 @@ export function HeroSection({ onTriggerPreviewNotice }: HeroSectionProps) {
    * در نمایشگرهای لمسی یا هنگام فعال بودن کاهش حرکت (prefers-reduced-motion) اجرا نمی‌شود.
    */
   const handleFramePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== 'mouse' || !frameRef.current) {
-      return;
-    }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (event.pointerType !== 'mouse' || !frameRef.current || reducedMotionRef.current) {
       return;
     }
 
@@ -120,7 +245,11 @@ export function HeroSection({ onTriggerPreviewNotice }: HeroSectionProps) {
   };
 
   return (
-    <section className="nokam-hero" aria-labelledby="nokam-hero-heading">
+    <section
+      ref={sectionRef}
+      className="nokam-hero"
+      aria-labelledby="nokam-hero-heading"
+    >
       <div className="nokam-container nokam-hero__grid">
         {/* ستون چپ: سلسله‌مراتب تایپوگرافی و دو دکمه فراخوان */}
         <div className="nokam-hero__content">
