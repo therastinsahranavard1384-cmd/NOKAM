@@ -901,6 +901,22 @@ body {
   }
 }
 
+/* برجسته‌سازی بسیار ملایم کارت نزدیک به مرکز دید فقط در چیدمان تک‌ستونه لمسی */
+@media (max-width: 599px) and (hover: none) and (pointer: coarse) {
+  .nokam-coffee-card.nokam-card--viewport-focus .nokam-coffee-card__media {
+    border-color: var(--nokam-border-strong);
+    box-shadow: 0 16px 34px rgba(40, 35, 31, 0.08);
+  }
+
+  .nokam-coffee-card.nokam-card--viewport-focus .nokam-coffee-card__image {
+    transform: scale(1.015);
+  }
+
+  .nokam-coffee-card.nokam-card--viewport-focus .nokam-coffee-card__title {
+    color: var(--nokam-accent-hover);
+  }
+}
+
 /* ==========================================================================
    بخش فلسفه قهوه (Coffee Philosophy)
    ========================================================================== */
@@ -1232,6 +1248,22 @@ body {
   }
 
   .nokam-guide-card:hover .nokam-guide-card__title {
+    color: var(--nokam-accent-hover);
+  }
+}
+
+/* برجسته‌سازی بسیار ملایم کارت راهنمای دم‌آوری نزدیک به مرکز دید فقط در چیدمان تک‌ستونه لمسی */
+@media (max-width: 599px) and (hover: none) and (pointer: coarse) {
+  .nokam-guide-card.nokam-card--viewport-focus .nokam-guide-card__media {
+    border-color: var(--nokam-border-strong);
+    box-shadow: 0 16px 34px rgba(40, 35, 31, 0.08);
+  }
+
+  .nokam-guide-card.nokam-card--viewport-focus .nokam-guide-card__image {
+    transform: scale(1.015);
+  }
+
+  .nokam-guide-card.nokam-card--viewport-focus .nokam-guide-card__title {
     color: var(--nokam-accent-hover);
   }
 }
@@ -1944,6 +1976,32 @@ body {
   .nokam-hero--offscreen .nokam-hero__image {
     animation-play-state: running, paused;
   }
+
+  /* ظاهرشدن تدریجی کارت‌های قهوه‌های منتخب و راهنمای دم‌آوری هنگام ورود به ویوپورت */
+  .nokam-card--reveal-pending {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+
+  .nokam-card--revealed {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity 520ms var(--nokam-ease),
+      transform 580ms var(--nokam-ease);
+  }
+}
+
+@media (min-width: 600px) and (prefers-reduced-motion: no-preference) {
+  .nokam-featured__grid > .nokam-card--revealed:nth-child(2),
+  .nokam-guide__grid > .nokam-card--revealed:nth-child(2) {
+    transition-delay: 70ms;
+  }
+
+  .nokam-featured__grid > .nokam-card--revealed:nth-child(3),
+  .nokam-guide__grid > .nokam-card--revealed:nth-child(3) {
+    transition-delay: 140ms;
+  }
 }
 
 /* تعریف کلیدفریم‌های انیمیشن ورود پله‌ای، تنفس تصویر و باز شدن کشو/اعلان */
@@ -2041,14 +2099,23 @@ body {
 
   .nokam-hero__media,
   .nokam-hero__image,
+  .nokam-coffee-card,
   .nokam-coffee-card__image,
   .nokam-philosophy__image,
   .nokam-philosophy__cta-icon,
   .nokam-philosophy__cta:active .nokam-philosophy__cta-icon,
+  .nokam-guide-card,
   .nokam-guide-card__image,
   .nokam-roasting__image {
     transform: none !important;
     will-change: auto;
+  }
+
+  .nokam-card--reveal-pending,
+  .nokam-card--revealed {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 
   .nokam-hero__frame {

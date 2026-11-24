@@ -5,18 +5,19 @@ import type { FeaturedCoffee } from '../data/featuredCoffees';
 /** مشخصات ورودی کارت محصول منتخب */
 interface CoffeeCardProps {
   coffee: FeaturedCoffee;
+  cardRef?: (node: HTMLElement | null) => void;
 }
 
 /**
  * کارت قابل استفاده مجدد برای نمایش هر محصول قهوه در بخش مجموعه منتخب.
  * شامل قاب تصویر ۳:۴ با Fallback، درجه رُست، نام محصول و توضیح کوتاه بدون قیمت یا دکمه سبد خرید است.
  */
-export function CoffeeCard({ coffee }: CoffeeCardProps) {
+export function CoffeeCard({ coffee, cardRef }: CoffeeCardProps) {
   // ردیابی خطای بارگذاری تصویر برای نمایش کادر جایگزین تمیز به‌جای قاب شکسته
   const [imageError, setImageError] = useState(false);
 
   return (
-    <article className="nokam-coffee-card">
+    <article ref={cardRef} className="nokam-coffee-card">
       {/* قاب تصویر ۳:۴ بسته‌بندی قهوه همراه با کادر جایگزین در صورت خطای بارگذاری */}
       <div className="nokam-coffee-card__media">
         {!imageError ? (

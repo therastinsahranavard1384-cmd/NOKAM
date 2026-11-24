@@ -5,18 +5,19 @@ import type { CoffeeGuideMethod } from '../data/coffeeGuide';
 /** مشخصات ورودی کارت راهنمای دم‌آوری */
 interface BrewGuideCardProps {
   method: CoffeeGuideMethod;
+  cardRef?: (node: HTMLElement | null) => void;
 }
 
 /**
  * کارت قابل استفاده مجدد برای معرفی هر روش دم‌آوری در بخش Coffee Guide.
  * در این فاز صرفاً اطلاع‌رسانی است و بدون لینک جعلی یا مسیر ناتمام پیاده‌سازی شده است.
  */
-export function BrewGuideCard({ method }: BrewGuideCardProps) {
+export function BrewGuideCard({ method, cardRef }: BrewGuideCardProps) {
   // ردیابی خطای بارگذاری تصویر برای نمایش کادر جایگزین تمیز به‌جای قاب شکسته
   const [imageError, setImageError] = useState(false);
 
   return (
-    <article className="nokam-guide-card">
+    <article ref={cardRef} className="nokam-guide-card">
       {/* قاب تصویر ۴:۳ روش دم‌آوری همراه با کادر جایگزین در صورت خطای بارگذاری */}
       <div className="nokam-guide-card__media">
         {!imageError ? (
