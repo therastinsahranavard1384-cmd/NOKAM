@@ -48,25 +48,7 @@
       <meta name="twitter:image" content="https://YOUR_PRODUCTION_DOMAIN/og-image.webp" />
     -->
 
-    <!-- Responsive Hero LCP Image Preload (mutually exclusive media breakpoints matching HeroSection) -->
-    <link
-      rel="preload"
-      as="image"
-      href="/src/assets/images/nokam_hero_packaging_sm.webp"
-      type="image/webp"
-      media="(max-width: 767px)"
-      referrerpolicy="no-referrer"
-      fetchpriority="high"
-    />
-    <link
-      rel="preload"
-      as="image"
-      href="/src/assets/images/nokam_hero_packaging.webp"
-      type="image/webp"
-      media="(min-width: 768px)"
-      referrerpolicy="no-referrer"
-      fetchpriority="high"
-    />
+    <!-- Hero images are imported by HeroSection.tsx so Vite can emit hashed production URLs. -->
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

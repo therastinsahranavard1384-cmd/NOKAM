@@ -61,7 +61,7 @@ export const HERO_COPY = {
   eyebrow: 'SPECIALTY COFFEE',
   headline: 'Coffee is more than a ritual.',
   supportingText:
-    'Discover thoughtfully selected coffee and carefully considered roasting for your everyday cup.',
+    'Thoughtfully selected specialty coffee, carefully roasted to bring more out of every cup.',
   primaryCta: 'Explore Coffee',
   secondaryCta: 'Our Story',
 } as const;
