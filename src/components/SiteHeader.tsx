@@ -17,7 +17,10 @@ export interface PreviewNoticePayload {
 interface SiteHeaderProps {
   activeNavId: string;
   isMobileMenuOpen: boolean;
+  isBagActive?: boolean;
+  bagItemCount: number;
   onMobileMenuOpenChange: (open: boolean) => void;
+  onOpenBag: () => void;
   onSelectNav: (item: NavItem) => void;
   onTriggerPreviewNotice: (notice: PreviewNoticePayload) => void;
 }
@@ -41,7 +44,10 @@ function renderUtilityIcon(id: UtilityAction['id']) {
 export function SiteHeader({
   activeNavId,
   isMobileMenuOpen,
+  isBagActive = false,
+  bagItemCount,
   onMobileMenuOpenChange,
+  onOpenBag,
   onSelectNav,
   onTriggerPreviewNotice,
 }: SiteHeaderProps) {
@@ -127,16 +133,22 @@ export function SiteHeader({
     }
   };
 
-  /** نمایش پیام اطلاع‌رسانی فاز اول هنگام کلیک روی آیکون‌های Search، Account یا Bag */
+  /** مدیریت کلیک روی ابزارک‌های هدر: باز کردن کشوی سبد خرید برای Bag و اعلان پیش‌نمایش برای Search و Account */
   const handleUtilityClick = (action: UtilityAction, fromMobile = false) => {
-    onTriggerPreviewNotice({
-      title: action.noticeTitle,
-      message: action.noticeMessage,
-    });
     if (fromMobile) {
       shouldRestoreFocusRef.current = false;
       onMobileMenuOpenChange(false);
     }
+
+    if (action.id === 'bag') {
+      onOpenBag();
+      return;
+    }
+
+    onTriggerPreviewNotice({
+      title: action.noticeTitle,
+      message: action.noticeMessage,
+    });
   };
 
   return (
@@ -191,22 +203,63 @@ export function SiteHeader({
             <div
               className="nokam-utilities"
               role="group"
-              aria-label="Storefront utilities (visual preview)"
+              aria-label="Storefront utilities"
             >
-              {UTILITY_ACTIONS.map((action) => (
-                <button
-                  key={action.id}
-                  type="button"
-                  className="nokam-icon-btn"
-                  data-phase-preview="true"
-                  aria-label={`${action.label} — visual preview placeholder`}
-                  title={`${action.label} (Preview placeholder)`}
-                  onClick={() => handleUtilityClick(action)}
-                >
-                  {renderUtilityIcon(action.id)}
-                </button>
-              ))}
+              {UTILITY_ACTIONS.map((action) => {
+                const isBag = action.id === 'bag';
+                return (
+                  <button
+                    key={action.id}
+                    type="button"
+                    className={`nokam-icon-btn ${
+                      isBag ? 'nokam-bag-btn' : ''
+                    } ${isBag && isBagActive ? 'nokam-bag-btn--active' : ''}`}
+                    data-phase-preview={isBag ? undefined : 'true'}
+                    aria-label={
+                      isBag
+                        ? `Shopping bag (${bagItemCount} ${
+                            bagItemCount === 1 ? 'item' : 'items'
+                          })`
+                        : `${action.label} — visual preview placeholder`
+                    }
+                    title={
+                      isBag
+                        ? `Shopping bag (${bagItemCount})`
+                        : `${action.label} (Preview placeholder)`
+                    }
+                    aria-current={isBag && isBagActive ? 'page' : undefined}
+                    onClick={() => handleUtilityClick(action)}
+                  >
+                    {renderUtilityIcon(action.id)}
+                    {isBag && bagItemCount > 0 && (
+                      <span className="nokam-bag-btn__count" aria-hidden="true">
+                        {bagItemCount > 99 ? '99+' : bagItemCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
+
+            {/* دکمه مستقیم سبد خرید در موبایل زیر ۶۴۰px */}
+            <button
+              type="button"
+              className={`nokam-icon-btn nokam-bag-btn nokam-bag-btn--mobile ${
+                isBagActive ? 'nokam-bag-btn--active' : ''
+              }`}
+              aria-label={`Shopping bag (${bagItemCount} ${
+                bagItemCount === 1 ? 'item' : 'items'
+              })`}
+              aria-current={isBagActive ? 'page' : undefined}
+              onClick={onOpenBag}
+            >
+              {renderUtilityIcon('bag')}
+              {bagItemCount > 0 && (
+                <span className="nokam-bag-btn__count" aria-hidden="true">
+                  {bagItemCount > 99 ? '99+' : bagItemCount}
+                </span>
+              )}
+            </button>
 
             <button
               ref={toggleBtnRef}
@@ -288,28 +341,43 @@ export function SiteHeader({
               </nav>
             </div>
 
-            {/* ابزارهای پیش‌نمایش فروشگاه در پایین کشوی موبایل */}
+            {/* ابزارهای فروشگاه در پایین کشوی موبایل */}
             <div className="nokam-drawer__utilities">
               <p className="nokam-drawer__utilities-label">
-                Utilities (Preview)
+                Storefront Utilities
               </p>
               <div className="nokam-drawer__utility-list">
-                {UTILITY_ACTIONS.map((action) => (
-                  <button
-                    key={action.id}
-                    type="button"
-                    className="nokam-drawer__utility-btn"
-                    data-phase-preview="true"
-                    aria-label={`${action.label} — visual preview placeholder`}
-                    onClick={() => handleUtilityClick(action, true)}
-                  >
-                    <span className="nokam-drawer__utility-name">
-                      {renderUtilityIcon(action.id)}
-                      <span>{action.label}</span>
-                    </span>
-                    <span className="nokam-drawer__utility-note">Not connected</span>
-                  </button>
-                ))}
+                {UTILITY_ACTIONS.map((action) => {
+                  const isBag = action.id === 'bag';
+                  return (
+                    <button
+                      key={action.id}
+                      type="button"
+                      className="nokam-drawer__utility-btn"
+                      data-phase-preview={isBag ? undefined : 'true'}
+                      aria-label={
+                        isBag
+                          ? `Shopping bag (${bagItemCount} ${
+                              bagItemCount === 1 ? 'item' : 'items'
+                            })`
+                          : `${action.label} — visual preview placeholder`
+                      }
+                      onClick={() => handleUtilityClick(action, true)}
+                    >
+                      <span className="nokam-drawer__utility-name">
+                        {renderUtilityIcon(action.id)}
+                        <span>{action.label}</span>
+                      </span>
+                      <span className="nokam-drawer__utility-note">
+                        {isBag
+                          ? `${bagItemCount} ${
+                              bagItemCount === 1 ? 'item' : 'items'
+                            }`
+                          : 'Not connected'}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

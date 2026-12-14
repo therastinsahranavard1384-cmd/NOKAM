@@ -10,8 +10,11 @@ import {
 
 /** مشخصات ورودی کامپوننت فوتر */
 interface SiteFooterProps {
-  /** هنگام باز بودن منوی موبایل برای حبس فوکوس داخل کشو، فوتر موقتاً inert می‌شود */
+  /** هنگام باز بودن منوی موبایل یا سبد خرید برای حبس فوکوس، فوتر موقتاً inert می‌شود */
   isInert?: boolean;
+  onNavigateTarget?: (
+    targetId: 'top' | 'shop' | 'coffee-guide' | 'coffee-philosophy'
+  ) => void;
 }
 
 /** الگوی ساده و استاندارد برای اعتبارسنجی اولیه فرمت ایمیل در سمت کلاینت */
@@ -21,7 +24,10 @@ const BASIC_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
  * کامپوننت فوتر ادیتوریال NOKAM Coffee Roasters.
  * شامل هویت برند، ستون‌های Explore و Information، فرم دمو خبرنامه و نوار کپی‌رایت است.
  */
-export function SiteFooter({ isInert = false }: SiteFooterProps) {
+export function SiteFooter({
+  isInert = false,
+  onNavigateTarget,
+}: SiteFooterProps) {
   // مقدار ورودی ایمیل و وضعیت پیام بازخورد فرم دمو خبرنامه
   const [email, setEmail] = useState('');
   const [feedback, setFeedback] = useState<{
@@ -29,7 +35,7 @@ export function SiteFooter({ isInert = false }: SiteFooterProps) {
     text: string;
   } | null>(null);
 
-  /** اسکرول نرم به بخش موجود صفحه با احترام به تنظیم کاهش حرکت کاربر */
+  /** اسکرول نرم به بخش موجود صفحه یا انتقال به صفحه فروشگاه با احترام به کاهش حرکت کاربر */
   const handleSectionAnchorClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
     item: FooterNavLink
@@ -39,6 +45,11 @@ export function SiteFooter({ isInert = false }: SiteFooterProps) {
     }
 
     event.preventDefault();
+    if (onNavigateTarget) {
+      onNavigateTarget(item.targetId);
+      return;
+    }
+
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;

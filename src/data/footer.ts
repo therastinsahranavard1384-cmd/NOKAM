@@ -7,8 +7,8 @@
 export interface FooterNavLink {
   id: string;
   label: string;
-  /** شناسه بخش موجود در صفحه (برای مثال top یا coffee-guide)؛ در صورت نبود صفحه، null است */
-  targetId: 'top' | 'coffee-guide' | 'coffee-philosophy' | null;
+  /** شناسه مقصد در سایت (top، shop، coffee-guide، coffee-philosophy)؛ در صورت نبود صفحه، null است */
+  targetId: 'top' | 'shop' | 'coffee-guide' | 'coffee-philosophy' | null;
   href?: string;
 }
 
@@ -22,7 +22,7 @@ export const FOOTER_BRAND_COPY = {
 /** لینک‌های ستون Explore */
 export const FOOTER_EXPLORE_ITEMS: readonly FooterNavLink[] = [
   { id: 'footer-home', label: 'Home', targetId: 'top', href: '#top' },
-  { id: 'footer-shop', label: 'Shop', targetId: null },
+  { id: 'footer-shop', label: 'Shop', targetId: 'shop', href: '#shop' },
   {
     id: 'footer-coffee-guide',
     label: 'Coffee Guide',

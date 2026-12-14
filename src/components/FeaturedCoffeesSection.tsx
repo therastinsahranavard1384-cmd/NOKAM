@@ -5,11 +5,17 @@ import {
 } from '../data/featuredCoffees';
 import { CoffeeCard } from './CoffeeCard';
 
+interface FeaturedCoffeesSectionProps {
+  onOpenShop?: () => void;
+}
+
 /**
  * بخش «قهوه‌های منتخب» (فاز دوم) که بلافاصله زیر بخش هیرو قرار می‌گیرد.
  * این بخش هویت بصری آرام و ادیتوریال NOKAM را با سه کارت هم‌تراز ادامه می‌دهد.
  */
-export function FeaturedCoffeesSection() {
+export function FeaturedCoffeesSection({
+  onOpenShop,
+}: FeaturedCoffeesSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
 
@@ -222,6 +228,18 @@ export function FeaturedCoffeesSection() {
           <p className="nokam-featured__supporting">
             {FEATURED_SECTION_COPY.supportingText}
           </p>
+          {onOpenShop && (
+            <a
+              href="#shop"
+              className="nokam-featured__shop-link"
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenShop();
+              }}
+            >
+              Visit the Shop
+            </a>
+          )}
         </header>
 
         {/* گرید سه‌ستونه محصولات منتخب (یک‌ستونه در موبایل، سه‌ستونه در تبلت و دسکتاپ) */}
