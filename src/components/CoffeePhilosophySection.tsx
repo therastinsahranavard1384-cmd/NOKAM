@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { ArrowRight, Coffee } from 'lucide-react';
 import { PHILOSOPHY_COPY } from '../data/philosophy';
-import type { PreviewNoticePayload } from './SiteHeader';
 
 /** مشخصات ورودی کامپوننت بخش فلسفه قهوه */
 interface CoffeePhilosophySectionProps {
-  onTriggerPreviewNotice: (notice: PreviewNoticePayload) => void;
+  onOpenStory: () => void;
 }
 
 /**
@@ -14,17 +13,14 @@ interface CoffeePhilosophySectionProps {
  * ریتم بصری صفحه را در ادامه هیرو و مجموعه منتخب متعادل می‌کند.
  */
 export function CoffeePhilosophySection({
-  onTriggerPreviewNotice,
+  onOpenStory,
 }: CoffeePhilosophySectionProps) {
   // ردیابی خطای بارگذاری تصویر برای نمایش کادر جایگزین تمیز به‌جای تصویر شکسته
   const [imageError, setImageError] = useState(false);
 
-  /** نمایش پیام شفاف محدوده فعلی هنگام کلیک روی دکمه فلسفه برند تا زمان ساخت صفحه داخلی */
+  /** انتقال به صفحه اختصاصی Our Story هنگام کلیک روی دکمه فلسفه برند */
   const handleDiscoverClick = () => {
-    onTriggerPreviewNotice({
-      title: PHILOSOPHY_COPY.noticeTitle,
-      message: PHILOSOPHY_COPY.noticeMessage,
-    });
+    onOpenStory();
   };
 
   return (

@@ -14,8 +14,6 @@ export interface NavItem {
 export interface UtilityAction {
   id: 'search' | 'account' | 'bag';
   label: string;
-  noticeTitle: string;
-  noticeMessage: string;
 }
 
 /** لینک‌های اصلی هدر دسکتاپ و کشوی منوی موبایل */
@@ -29,30 +27,20 @@ export const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 /**
- * دکمه‌های آیکونی بالای هدر.
- * در این پیش‌نمایش به‌صورت غیرمتصل به سرور هستند و با کلیک، پیام شفاف غیرفعال بودن را نمایش می‌دهند.
+ * دکمه‌های آیکونی بالای هدر (جستجو، حساب کاربری نمایشی و سبد خرید).
  */
 export const UTILITY_ACTIONS: readonly UtilityAction[] = [
   {
     id: 'search',
     label: 'Search',
-    noticeTitle: 'Search — Preview Placeholder',
-    noticeMessage:
-      'Product search is a visual placeholder and is not connected to a catalog or backend yet.',
   },
   {
     id: 'account',
     label: 'Account',
-    noticeTitle: 'Account — Preview Placeholder',
-    noticeMessage:
-      'Customer accounts are not active yet. Authentication is reserved for a later phase.',
   },
   {
     id: 'bag',
     label: 'Bag',
-    noticeTitle: 'Shopping Bag — Preview Placeholder',
-    noticeMessage:
-      'The shopping bag is a non-functional visual placeholder. Cart and checkout are reserved for a later phase.',
   },
 ];
 

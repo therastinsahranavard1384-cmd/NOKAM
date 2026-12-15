@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import { AlertCircle, Info } from 'lucide-react';
 import {
   FOOTER_BOTTOM_COPY,
   FOOTER_BRAND_COPY,
@@ -12,8 +13,25 @@ import {
 interface SiteFooterProps {
   /** هنگام باز بودن منوی موبایل یا سبد خرید برای حبس فوکوس، فوتر موقتاً inert می‌شود */
   isInert?: boolean;
+  activeTargetId?:
+    | 'top'
+    | 'shop'
+    | 'our-story'
+    | 'journal'
+    | 'contact'
+    | 'account'
+    | 'bag';
   onNavigateTarget?: (
-    targetId: 'top' | 'shop' | 'coffee-guide' | 'coffee-philosophy'
+    targetId:
+      | 'top'
+      | 'shop'
+      | 'our-story'
+      | 'journal'
+      | 'contact'
+      | 'account'
+      | 'bag'
+      | 'coffee-guide'
+      | 'coffee-philosophy'
   ) => void;
 }
 
@@ -26,6 +44,7 @@ const BASIC_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
  */
 export function SiteFooter({
   isInert = false,
+  activeTargetId,
   onNavigateTarget,
 }: SiteFooterProps) {
   // مقدار ورودی ایمیل و وضعیت پیام بازخورد فرم دمو خبرنامه
@@ -34,6 +53,7 @@ export function SiteFooter({
     type: 'error' | 'demo';
     text: string;
   } | null>(null);
+  const emailInputRef = useRef<HTMLInputElement | null>(null);
 
   /** اسکرول نرم به بخش موجود صفحه یا انتقال به صفحه فروشگاه با احترام به کاهش حرکت کاربر */
   const handleSectionAnchorClick = (
@@ -70,12 +90,22 @@ export function SiteFooter({
     event.preventDefault();
     const trimmedEmail = email.trim();
 
+    if (!trimmedEmail) {
+      setFeedback({
+        type: 'error',
+        text: FOOTER_NEWSLETTER_COPY.emptyError,
+      });
+      emailInputRef.current?.focus();
+      return;
+    }
+
     // بررسی فرمت اولیه ایمیل پیش از نمایش پیام دمو
     if (!BASIC_EMAIL_PATTERN.test(trimmedEmail)) {
       setFeedback({
         type: 'error',
         text: FOOTER_NEWSLETTER_COPY.validationError,
       });
+      emailInputRef.current?.focus();
       return;
     }
 
@@ -87,27 +117,35 @@ export function SiteFooter({
     setEmail('');
   };
 
-  /** رندر یک آیتم ستون ناوبری فوتر: لینک واقعی برای بخش موجود یا متن غیرفعال برای صفحات آتی */
-  const renderFooterItem = (item: FooterNavLink) => (
-    <li key={item.id}>
-      {item.targetId && item.href ? (
-        <a
-          href={item.href}
-          className="nokam-footer__link"
-          onClick={(e) => handleSectionAnchorClick(e, item)}
-        >
-          {item.label}
-        </a>
-      ) : (
-        <span
-          className="nokam-footer__placeholder"
-          title="Page not available in this preview"
-        >
-          {item.label}
-        </span>
-      )}
-    </li>
-  );
+  /** رندر یک آیتم ستون ناوبری فوتر: لینک واقعی برای بخش موجود یا متن غیرفعال برای موارد فاقد صفحه */
+  const renderFooterItem = (item: FooterNavLink) => {
+    const isActive = Boolean(
+      item.targetId && activeTargetId && item.targetId === activeTargetId
+    );
+    return (
+      <li key={item.id}>
+        {item.targetId && item.href ? (
+          <a
+            href={item.href}
+            className={`nokam-footer__link ${
+              isActive ? 'nokam-footer__link--active' : ''
+            }`}
+            aria-current={isActive ? 'page' : undefined}
+            onClick={(e) => handleSectionAnchorClick(e, item)}
+          >
+            {item.label}
+          </a>
+        ) : (
+          <span
+            className="nokam-footer__placeholder"
+            title="Page not available in this preview"
+          >
+            {item.label}
+          </span>
+        )}
+      </li>
+    );
+  };
 
   return (
     <footer
@@ -176,6 +214,7 @@ export function SiteFooter({
                 Email address
               </label>
               <input
+                ref={emailInputRef}
                 id="nokam-newsletter-email"
                 name="email"
                 type="email"
@@ -184,7 +223,7 @@ export function SiteFooter({
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
-                  if (feedback?.type === 'error') {
+                  if (feedback) {
                     setFeedback(null);
                   }
                 }}
@@ -205,14 +244,19 @@ export function SiteFooter({
 
             {/* پیام بازخورد اعتبارسنجی یا اطلاع‌رسانی دمو خبرنامه */}
             {feedback && (
-              <p
+              <div
                 id="nokam-newsletter-feedback"
                 role={feedback.type === 'error' ? 'alert' : 'status'}
                 aria-live="polite"
                 className={`nokam-footer__feedback nokam-footer__feedback--${feedback.type}`}
               >
-                {feedback.text}
-              </p>
+                {feedback.type === 'error' ? (
+                  <AlertCircle size={15} strokeWidth={1.7} aria-hidden="true" />
+                ) : (
+                  <Info size={15} strokeWidth={1.7} aria-hidden="true" />
+                )}
+                <span>{feedback.text}</span>
+              </div>
             )}
           </div>
         </div>

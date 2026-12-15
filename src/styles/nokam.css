@@ -312,10 +312,23 @@ body {
   color: var(--nokam-white);
 }
 
-.nokam-bag-btn--active {
+.nokam-bag-btn--active,
+.nokam-account-btn--active {
   background-color: var(--nokam-surface-tint);
   color: var(--nokam-accent-hover);
   border-color: var(--nokam-border);
+}
+
+.nokam-account-btn__dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--nokam-accent-hover);
+  border: 1.5px solid var(--nokam-bg);
+  pointer-events: none;
 }
 
 .nokam-bag-btn--active .nokam-bag-btn__count {
@@ -489,6 +502,11 @@ body {
   .nokam-drawer__utility-btn:hover {
     border-color: var(--nokam-accent);
   }
+}
+
+.nokam-drawer__utility-btn--active {
+  border-color: var(--nokam-accent-hover);
+  background-color: var(--nokam-surface-tint);
 }
 
 .nokam-drawer__utility-btn:active {
@@ -1738,6 +1756,14 @@ body {
   transition-duration: 120ms;
 }
 
+.nokam-footer__link--active {
+  color: var(--nokam-footer-accent);
+}
+
+.nokam-footer__link--active::after {
+  transform: scaleX(1);
+}
+
 /* آیتم‌های غیرفعال بدون صفحه داخلی با تفکیک بصری خوانا روی پس‌زمینه تیره */
 .nokam-footer__placeholder {
   display: inline-flex;
@@ -1855,7 +1881,6 @@ body {
   outline: none;
   border-color: var(--nokam-footer-accent);
   background-color: rgba(243, 239, 231, 0.1);
-  box-shadow: 0 0 0 3px rgba(184, 138, 98, 0.22);
 }
 
 .nokam-footer__input:focus-visible {
@@ -1890,17 +1915,37 @@ body {
 }
 
 .nokam-footer__feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
   margin: 0.75rem 0 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--nokam-footer-border);
+  border-radius: var(--nokam-radius-sm);
+  background-color: var(--nokam-footer-surface);
   font-size: 0.8125rem;
   line-height: 1.5;
+  animation: nokamFadeIn var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-footer__feedback svg {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .nokam-footer__feedback--error {
+  border-color: rgba(232, 168, 154, 0.35);
+  background-color: rgba(232, 168, 154, 0.08);
   color: var(--nokam-footer-error);
 }
 
 .nokam-footer__feedback--demo {
+  border-color: var(--nokam-footer-border-strong);
   color: var(--nokam-footer-secondary);
+}
+
+.nokam-footer__feedback--demo svg {
+  color: var(--nokam-footer-accent);
 }
 
 /* نوار پایین فوتر */
@@ -2410,9 +2455,11 @@ body {
   font-family: var(--nokam-font-sans);
   font-size: 0.75rem;
   font-weight: 500;
+  line-height: 1.4;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--nokam-text);
+  overflow-wrap: anywhere;
 }
 
 .nokam-pdp__layout {
@@ -3404,6 +3451,2318 @@ body {
 }
 
 /* ==========================================================================
+   لایه جستجوی سراسری فروشگاه (Search Overlay)
+   ========================================================================== */
+
+.nokam-search-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background-color: var(--nokam-backdrop);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: nokamFadeIn var(--nokam-duration) var(--nokam-ease) forwards;
+}
+
+.nokam-search-backdrop--closing {
+  pointer-events: none;
+  animation: nokamFadeOut var(--nokam-duration) var(--nokam-ease) forwards;
+}
+
+.nokam-search-panel {
+  width: 100%;
+  max-height: 92svh;
+  background-color: var(--nokam-bg);
+  border-bottom: 1px solid var(--nokam-border-strong);
+  box-shadow: 0 24px 64px rgba(40, 35, 31, 0.14);
+  padding-block: 1.5rem clamp(2.5rem, 5vw, 4rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: nokamSearchPanelIn 220ms var(--nokam-ease) forwards;
+}
+
+.nokam-search-panel--closing {
+  animation: nokamSearchPanelOut var(--nokam-duration) var(--nokam-ease) forwards;
+}
+
+.nokam-search__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.nokam-search__eyebrow {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-search__form {
+  margin-bottom: clamp(1.75rem, 3.5vw, 2.5rem);
+}
+
+.nokam-search__input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  border-bottom: 1px solid var(--nokam-border-strong);
+  transition: border-color var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-search__input-wrap:focus-within {
+  border-bottom-color: var(--nokam-text);
+}
+
+.nokam-search__input-icon {
+  flex-shrink: 0;
+  color: var(--nokam-muted);
+}
+
+.nokam-search__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0.75rem 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.375rem, 2.6vw, 2.125rem);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--nokam-text);
+  outline: none;
+}
+
+.nokam-search__input::placeholder {
+  color: var(--nokam-muted);
+  opacity: 0.65;
+}
+
+.nokam-search__input::-webkit-search-decoration,
+.nokam-search__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.nokam-search__clear {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 0.875rem;
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-sm);
+  background: transparent;
+  font-family: var(--nokam-font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nokam-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    border-color var(--nokam-duration) var(--nokam-ease),
+    color var(--nokam-duration) var(--nokam-ease),
+    background-color var(--nokam-duration) var(--nokam-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-search__clear:hover {
+    border-color: var(--nokam-text);
+    background-color: var(--nokam-surface-tint);
+    color: var(--nokam-text);
+  }
+}
+
+.nokam-search__clear:active {
+  border-color: var(--nokam-text);
+  background-color: var(--nokam-surface-tint);
+  color: var(--nokam-text);
+}
+
+.nokam-search__initial {
+  padding-block: clamp(1rem, 2.5vw, 2rem);
+  max-width: 660px;
+}
+
+.nokam-search__prompt-title {
+  margin: 0 0 0.625rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.75rem, 3vw, 2.375rem);
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--nokam-text);
+}
+
+.nokam-search__prompt-copy {
+  margin: 0 0 1.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--nokam-muted);
+}
+
+.nokam-search__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nokam-search__suggestion-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 0.875rem;
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-sm);
+  background-color: rgba(255, 255, 255, 0.55);
+  color: var(--nokam-text);
+  font-family: var(--nokam-font-sans);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    border-color var(--nokam-duration) var(--nokam-ease),
+    background-color var(--nokam-duration) var(--nokam-ease),
+    transform 120ms var(--nokam-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-search__suggestion-btn:hover {
+    border-color: var(--nokam-text);
+    background-color: var(--nokam-white);
+  }
+}
+
+.nokam-search__suggestion-btn:active {
+  transform: scale(0.98);
+  transition-duration: 110ms;
+}
+
+.nokam-search__results-bar {
+  margin-bottom: 1.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--nokam-border);
+}
+
+.nokam-search__results-count {
+  margin: 0;
+  font-family: var(--nokam-font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--nokam-muted);
+}
+
+.nokam-search__empty {
+  max-width: 560px;
+  margin: 0.5rem auto 0;
+  padding: clamp(2.5rem, 5vw, 3.75rem) 1.5rem;
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+  background-color: rgba(255, 255, 255, 0.45);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.nokam-search__empty-icon {
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-search__empty-title {
+  margin: 0;
+  font-family: var(--nokam-font-display);
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--nokam-text);
+}
+
+.nokam-search__empty-copy {
+  margin: 0 0 0.75rem;
+  max-width: 42ch;
+  font-size: 0.9375rem;
+  line-height: 1.62;
+  color: var(--nokam-muted);
+}
+
+.nokam-search__empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+/* ==========================================================================
+   صفحه اختصاصی حساب کاربری نمایشی (Account Page — Sign In, Register, Dashboard)
+   ========================================================================== */
+
+.nokam-account {
+  padding-block: clamp(2rem, 4.5vw, 3.5rem) clamp(4.5rem, 8vw, 6.75rem);
+  min-height: 64svh;
+}
+
+.nokam-account__eyebrow {
+  margin: 0 0 0.875rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-account__heading {
+  margin: 0 0 1rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(2.25rem, 4.2vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--nokam-text);
+  text-wrap: balance;
+}
+
+.nokam-account__supporting {
+  margin: 0;
+  max-width: 48ch;
+  font-size: clamp(0.9375rem, 1.15vw, 1.0625rem);
+  line-height: 1.68;
+  color: var(--nokam-muted);
+}
+
+/* چیدمان دو ستونه دسکتاپ برای ورود و ساخت حساب */
+.nokam-account__auth-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2.25rem, 5vw, 4.5rem);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .nokam-account__auth-layout {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: clamp(3rem, 6vw, 5.5rem);
+    padding-top: 0.75rem;
+  }
+}
+
+.nokam-account__highlights {
+  list-style: none;
+  margin: clamp(1.75rem, 3.5vw, 2.5rem) 0 0;
+  padding: 0;
+  border-top: 1px solid var(--nokam-border);
+}
+
+.nokam-account__highlight-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-block: 1.125rem;
+  border-bottom: 1px solid var(--nokam-border);
+}
+
+.nokam-account__highlight-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--nokam-text);
+}
+
+.nokam-account__highlight-copy {
+  font-size: 0.875rem;
+  line-height: 1.58;
+  color: var(--nokam-muted);
+}
+
+.nokam-account__highlight-copy code,
+.nokam-account__demo-note code,
+.nokam-account__help-box code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85em;
+  color: var(--nokam-text);
+}
+
+/* کارت فرم احراز هویت */
+.nokam-account__card {
+  width: 100%;
+  max-width: 540px;
+  padding: clamp(1.5rem, 3.5vw, 2.5rem);
+  background-color: var(--nokam-white);
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+}
+
+.nokam-account__tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4px;
+  margin-bottom: 1.75rem;
+  background-color: var(--nokam-bg);
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-sm);
+  gap: 4px;
+}
+
+.nokam-account__tab {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--nokam-radius-sm);
+  background: transparent;
+  color: var(--nokam-muted);
+  font-family: var(--nokam-font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition:
+    background-color var(--nokam-duration) var(--nokam-ease),
+    color var(--nokam-duration) var(--nokam-ease),
+    box-shadow var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-account__tab--active {
+  background-color: var(--nokam-white);
+  color: var(--nokam-text);
+  box-shadow: 0 1px 4px rgba(40, 35, 31, 0.08);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-account__tab:hover:not(.nokam-account__tab--active) {
+    color: var(--nokam-text);
+  }
+}
+
+.nokam-account__tabpanel {
+  animation: nokamFadeIn var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-account__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.nokam-account__form--compact {
+  gap: 1rem;
+}
+
+.nokam-account__form-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 560px) {
+  .nokam-account__form-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.nokam-account__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.nokam-account__label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--nokam-muted);
+}
+
+.nokam-account__input,
+.nokam-account__select {
+  width: 100%;
+  min-height: var(--nokam-control-height);
+  padding: 0 0.9375rem;
+  border: 1px solid var(--nokam-border-strong);
+  border-radius: var(--nokam-radius-sm);
+  background-color: var(--nokam-white);
+  color: var(--nokam-text);
+  font-family: var(--nokam-font-sans);
+  font-size: 0.9375rem;
+  transition:
+    border-color var(--nokam-duration) var(--nokam-ease),
+    box-shadow var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-account__input::placeholder {
+  color: var(--nokam-muted);
+  opacity: 0.65;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-account__input:hover,
+  .nokam-account__select:hover {
+    border-color: var(--nokam-text);
+  }
+}
+
+.nokam-account__input:focus,
+.nokam-account__select:focus {
+  outline: none;
+  border-color: var(--nokam-text);
+  box-shadow: 0 0 0 3px rgba(167, 121, 80, 0.16);
+}
+
+.nokam-account__input[aria-invalid='true'] {
+  border-color: #9E3B2B;
+}
+
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  .nokam-account__input,
+  .nokam-account__select {
+    font-size: 1rem;
+  }
+}
+
+.nokam-account__password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.nokam-account__input--password {
+  padding-right: 3rem;
+}
+
+.nokam-account__pw-toggle {
+  position: absolute;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--nokam-radius-sm);
+  background: transparent;
+  color: var(--nokam-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--nokam-duration) var(--nokam-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-account__pw-toggle:hover {
+    color: var(--nokam-text);
+  }
+}
+
+.nokam-account__options-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.nokam-account__checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 36px;
+  font-size: 0.875rem;
+  color: var(--nokam-text);
+  cursor: pointer;
+}
+
+.nokam-account__checkbox {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--nokam-text);
+  cursor: pointer;
+}
+
+.nokam-account__forgot-link,
+.nokam-account__text-action {
+  padding: 0.25rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--nokam-border-strong);
+  background: transparent;
+  font-family: var(--nokam-font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--nokam-text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    color var(--nokam-duration) var(--nokam-ease),
+    border-color var(--nokam-duration) var(--nokam-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-account__forgot-link:hover,
+  .nokam-account__text-action:hover {
+    color: var(--nokam-accent-hover);
+    border-color: var(--nokam-accent-hover);
+  }
+}
+
+.nokam-account__error {
+  margin: 0.15rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: #9E3B2B;
+}
+
+.nokam-account__form-error {
+  padding: 0.75rem 0.9375rem;
+  border: 1px solid rgba(158, 59, 43, 0.35);
+  border-radius: var(--nokam-radius-sm);
+  background-color: rgba(158, 59, 43, 0.06);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #842E20;
+}
+
+.nokam-account__inline-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9375rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-sm);
+  background-color: var(--nokam-bg);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--nokam-text);
+}
+
+.nokam-account__inline-status svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-account__help-box {
+  padding: 0.75rem 0.9375rem;
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-sm);
+  background-color: var(--nokam-bg);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--nokam-muted);
+}
+
+.nokam-account__help-box p {
+  margin: 0;
+}
+
+.nokam-account__submit {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.nokam-account__demo-helper {
+  margin-top: 1.375rem;
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--nokam-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.nokam-account__demo-helper-text {
+  font-size: 0.8125rem;
+  color: var(--nokam-muted);
+}
+
+/* نمای داشبورد عضو پس از ورود */
+.nokam-account__dashboard {
+  animation: nokamFadeIn var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-account__dash-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+  padding-bottom: clamp(1.5rem, 3vw, 2.25rem);
+  border-bottom: 1px solid var(--nokam-border);
+}
+
+@media (min-width: 768px) {
+  .nokam-account__dash-header {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+}
+
+.nokam-account__signout {
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.nokam-account__dash-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(1.75rem, 4vw, 3rem);
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .nokam-account__dash-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.85fr);
+    gap: clamp(2rem, 4.5vw, 3.75rem);
+  }
+}
+
+.nokam-account__dash-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.nokam-account__panel,
+.nokam-account__aside-card {
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  background-color: var(--nokam-white);
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+}
+
+.nokam-account__panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.nokam-account__panel-kicker {
+  margin: 0 0 0.35rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-account__panel-title {
+  margin: 0;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.5rem, 2.2vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.12;
+  color: var(--nokam-text);
+}
+
+.nokam-account__dl {
+  margin: 0;
+  border-top: 1px solid var(--nokam-border);
+}
+
+.nokam-account__dl-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.25rem;
+  padding-block: 0.9375rem;
+  border-bottom: 1px solid var(--nokam-border);
+}
+
+@media (min-width: 520px) {
+  .nokam-account__dl-row {
+    grid-template-columns: 168px minmax(0, 1fr);
+    gap: 1rem;
+    align-items: baseline;
+  }
+}
+
+.nokam-account__dl-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--nokam-muted);
+}
+
+.nokam-account__dl-value {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--nokam-text);
+  overflow-wrap: anywhere;
+}
+
+.nokam-account__edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.nokam-account__aside {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.nokam-account__aside-copy {
+  margin: 0.875rem 0 1.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.62;
+  color: var(--nokam-muted);
+}
+
+.nokam-account__aside-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.nokam-account__aside-actions .nokam-btn {
+  width: 100%;
+  gap: 0.5rem;
+}
+
+.nokam-account__demo-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+  background-color: rgba(255, 255, 255, 0.5);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--nokam-muted);
+}
+
+.nokam-account__demo-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-account__demo-note p {
+  margin: 0;
+}
+
+/* ==========================================================================
+   بخش ژورنال ادیتوریال NOKAM (The Journal Landing & Article Details)
+   ========================================================================== */
+
+.nokam-journal {
+  padding-block: clamp(2.75rem, 5.5vw, 4.75rem) clamp(4.5rem, 8vw, 6.75rem);
+  min-height: 64svh;
+}
+
+.nokam-journal__header {
+  max-width: 680px;
+  margin-bottom: clamp(2.25rem, 4.5vw, 3.25rem);
+}
+
+.nokam-journal__eyebrow {
+  margin: 0 0 1rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-journal__heading {
+  margin: 0 0 1rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(2.5rem, 4.8vw, 4rem);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--nokam-text);
+  text-wrap: balance;
+}
+
+.nokam-journal__supporting {
+  margin: 0;
+  max-width: 54ch;
+  font-size: clamp(0.9375rem, 1.15vw, 1.0625rem);
+  line-height: 1.68;
+  color: var(--nokam-muted);
+}
+
+.nokam-journal__controls {
+  padding-block: 1.125rem;
+  margin-bottom: clamp(2.25rem, 4.5vw, 3.5rem);
+  border-top: 1px solid var(--nokam-border);
+  border-bottom: 1px solid var(--nokam-border);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 860px) {
+  .nokam-journal__controls {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+}
+
+.nokam-journal__count {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--nokam-muted);
+  white-space: nowrap;
+}
+
+/* مقاله ویژه در بالای صفحه ژورنال */
+.nokam-journal-featured {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(1.75rem, 4vw, 3.25rem);
+  align-items: center;
+  padding-bottom: clamp(2.75rem, 5vw, 4rem);
+  margin-bottom: clamp(2.75rem, 5vw, 4rem);
+  border-bottom: 1px solid var(--nokam-border);
+}
+
+@media (min-width: 900px) {
+  .nokam-journal-featured {
+    grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.76fr);
+    gap: clamp(2.5rem, 4.5vw, 4.25rem);
+  }
+}
+
+.nokam-journal-featured__media-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.nokam-journal-featured__media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  background-color: var(--nokam-sand);
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+  overflow: hidden;
+  box-shadow: 0 16px 38px rgba(40, 35, 31, 0.06);
+  transition:
+    border-color 360ms var(--nokam-ease),
+    box-shadow 360ms var(--nokam-ease);
+}
+
+.nokam-journal-featured__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 600ms var(--nokam-ease);
+}
+
+.nokam-journal-featured__content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 48ch;
+}
+
+.nokam-journal-featured__meta {
+  margin: 0 0 0.875rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-journal-featured__title {
+  margin: 0 0 1rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(2rem, 3.4vw, 2.875rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.nokam-journal-featured__title-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--nokam-text);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 280ms var(--nokam-ease);
+}
+
+.nokam-journal-featured__excerpt {
+  margin: 0 0 1.25rem;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--nokam-muted);
+}
+
+.nokam-journal-featured__byline {
+  margin: 0 0 1.75rem;
+  font-size: 0.8125rem;
+  color: var(--nokam-muted);
+}
+
+.nokam-journal-featured__actions .nokam-btn {
+  gap: 0.5rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-journal-featured:hover .nokam-journal-featured__media {
+    border-color: var(--nokam-border-strong);
+    box-shadow: 0 22px 48px rgba(40, 35, 31, 0.1);
+  }
+
+  .nokam-journal-featured:hover .nokam-journal-featured__image {
+    transform: scale(1.028);
+    will-change: transform;
+  }
+
+  .nokam-journal-featured__title-btn:hover {
+    color: var(--nokam-accent-hover);
+  }
+}
+
+/* گرید مقالات ژورنال */
+.nokam-journal__section-title {
+  margin: 0 0 clamp(1.75rem, 3vw, 2.25rem);
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.75rem, 2.5vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.12;
+  color: var(--nokam-text);
+}
+
+.nokam-journal__grid {
+  --nokam-journal-gap: clamp(2.5rem, 4.5vw, 3.5rem);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--nokam-journal-gap);
+}
+
+@media (min-width: 720px) {
+  .nokam-journal__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(2.25rem, 4vw, 3.25rem) clamp(1.75rem, 3.5vw, 3rem);
+  }
+
+  .nokam-journal__grid--one {
+    grid-template-columns: minmax(0, 620px);
+    justify-content: center;
+  }
+}
+
+.nokam-journal-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.nokam-journal-card__media-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.nokam-journal-card__media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  background-color: var(--nokam-sand);
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(40, 35, 31, 0.04);
+  transition:
+    border-color 360ms var(--nokam-ease),
+    box-shadow 360ms var(--nokam-ease);
+}
+
+.nokam-journal-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 540ms var(--nokam-ease);
+}
+
+.nokam-journal-card__body {
+  padding-top: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 0.55rem;
+}
+
+.nokam-journal-card__meta {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-journal-card__title {
+  margin: 0;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.625rem, 2.2vw, 2.0625rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.nokam-journal-card__title-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--nokam-text);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 280ms var(--nokam-ease);
+}
+
+.nokam-journal-card__excerpt {
+  margin: 0.125rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.66;
+  color: var(--nokam-muted);
+}
+
+.nokam-journal-card__footer {
+  margin-top: auto;
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--nokam-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.nokam-journal-card__author {
+  font-size: 0.8125rem;
+  color: var(--nokam-muted);
+}
+
+.nokam-journal-card__read {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--nokam-font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--nokam-text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--nokam-duration) var(--nokam-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-journal-card:hover .nokam-journal-card__media {
+    border-color: var(--nokam-border-strong);
+    box-shadow: 0 20px 44px rgba(40, 35, 31, 0.09);
+  }
+
+  .nokam-journal-card:hover .nokam-journal-card__image {
+    transform: scale(1.032);
+    will-change: transform;
+  }
+
+  .nokam-journal-card:hover .nokam-journal-card__title-btn,
+  .nokam-journal-card__read:hover {
+    color: var(--nokam-accent-hover);
+  }
+}
+
+.nokam-journal-card__title-btn:active,
+.nokam-journal-card__read:active {
+  color: var(--nokam-accent-hover);
+}
+
+/* ==========================================================================
+   صفحه اختصاصی مقاله ژورنال (Journal Article Detail View)
+   ========================================================================== */
+
+.nokam-article {
+  padding-block: clamp(2rem, 4.5vw, 3.5rem) clamp(4.5rem, 8vw, 6.75rem);
+}
+
+.nokam-article__header {
+  max-width: 820px;
+  margin-inline: auto;
+  text-align: center;
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+}
+
+.nokam-article__meta {
+  margin: 0 0 1rem;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-article__title {
+  margin: 0 0 1.125rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(2.25rem, 4.6vw, 3.75rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--nokam-text);
+  text-wrap: balance;
+}
+
+.nokam-article__subtitle {
+  margin: 0 auto 1.375rem;
+  max-width: 60ch;
+  font-size: clamp(1rem, 1.3vw, 1.125rem);
+  line-height: 1.65;
+  color: var(--nokam-muted);
+}
+
+.nokam-article__byline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--nokam-border);
+  font-size: 0.875rem;
+  color: var(--nokam-text);
+}
+
+.nokam-article__author-name {
+  font-weight: 500;
+}
+
+.nokam-article__author-role {
+  color: var(--nokam-muted);
+}
+
+.nokam-article__cover {
+  margin: 0 auto clamp(2.5rem, 5vw, 3.75rem);
+  max-width: 1080px;
+}
+
+.nokam-article__cover-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  background-color: var(--nokam-sand);
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+  overflow: hidden;
+  box-shadow: 0 20px 48px rgba(40, 35, 31, 0.08);
+}
+
+.nokam-article__cover-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* ستون مطالعه متن مقاله (عرض بهینه 68ch برای خوانایی طولانی) */
+.nokam-article__prose {
+  max-width: 68ch;
+  margin-inline: auto;
+}
+
+.nokam-article__lead {
+  margin: 0 0 2rem;
+  font-size: clamp(1.0625rem, 1.25vw, 1.125rem);
+  line-height: 1.82;
+  color: var(--nokam-text);
+}
+
+.nokam-article__lead::first-letter {
+  float: left;
+  padding-top: 0.125rem;
+  padding-right: 0.625rem;
+  font-family: var(--nokam-font-display);
+  font-size: 3.75rem;
+  font-weight: 600;
+  line-height: 0.82;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-article__quote {
+  margin: 2.25rem 0;
+  padding-block: 1.625rem;
+  border-top: 1px solid var(--nokam-border-strong);
+  border-bottom: 1px solid var(--nokam-border-strong);
+  text-align: center;
+}
+
+.nokam-article__quote p {
+  margin: 0;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.5rem, 2.4vw, 1.9375rem);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.32;
+  color: var(--nokam-text);
+}
+
+.nokam-article__section {
+  margin-top: 2.5rem;
+}
+
+.nokam-article__section-heading {
+  margin: 0 0 1rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.625rem, 2.3vw, 2rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--nokam-text);
+}
+
+.nokam-article__paragraph {
+  margin: 0 0 1.25rem;
+  font-size: 1rem;
+  line-height: 1.8;
+  color: var(--nokam-muted);
+}
+
+.nokam-article__figure {
+  margin: 2.25rem 0;
+}
+
+.nokam-article__figure-frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  background-color: var(--nokam-sand);
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+  overflow: hidden;
+}
+
+.nokam-article__figure-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.nokam-article__caption {
+  margin-top: 0.75rem;
+  font-family: var(--nokam-font-display);
+  font-size: 0.9375rem;
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--nokam-muted);
+}
+
+.nokam-article__footer-nav {
+  margin-top: 3rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--nokam-border);
+}
+
+.nokam-article__back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--nokam-font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--nokam-text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--nokam-duration) var(--nokam-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-article__back-btn:hover {
+    color: var(--nokam-accent-hover);
+  }
+}
+
+.nokam-article__back-btn:active {
+  color: var(--nokam-accent-hover);
+}
+
+/* مقالات مرتبط در پایین صفحه جزئیات مقاله */
+.nokam-article__related {
+  margin-top: clamp(4rem, 7.5vw, 5.75rem);
+  padding-top: clamp(2.75rem, 5vw, 3.75rem);
+  border-top: 1px solid var(--nokam-border);
+}
+
+.nokam-article__related-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2rem, 4vw, 2.5rem);
+}
+
+@media (min-width: 640px) {
+  .nokam-article__related-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.5rem, 3vw, 2.25rem);
+  }
+}
+
+@media (min-width: 960px) {
+  .nokam-article__related-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.75rem, 2.8vw, 2.75rem);
+  }
+}
+
+/* ==========================================================================
+   صفحه اختصاصی تماس با ما و پرسش‌های متداول (Contact Page & FAQ)
+   ========================================================================== */
+
+.nokam-contact {
+  padding-block: clamp(2rem, 4.5vw, 3.5rem) clamp(4.5rem, 8vw, 6.75rem);
+  min-height: 64svh;
+}
+
+.nokam-contact__header {
+  max-width: 640px;
+  margin-bottom: clamp(2.25rem, 4.5vw, 3.5rem);
+}
+
+.nokam-contact__eyebrow,
+.nokam-faq__eyebrow {
+  margin: 0 0 0.875rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-contact__heading {
+  margin: 0 0 1rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(2.375rem, 4.5vw, 3.75rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--nokam-text);
+  text-wrap: balance;
+}
+
+.nokam-contact__supporting {
+  margin: 0;
+  max-width: 52ch;
+  font-size: clamp(0.9375rem, 1.15vw, 1.0625rem);
+  line-height: 1.68;
+  color: var(--nokam-muted);
+}
+
+/* چیدمان دو ستونه دسکتاپ: کانال‌های ارتباطی در چپ و فرم پیام در راست */
+.nokam-contact__layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2.25rem, 5vw, 4.5rem);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .nokam-contact__layout {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: clamp(2.75rem, 5.5vw, 5rem);
+  }
+}
+
+.nokam-contact__channels-heading {
+  margin: 0 0 1.25rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.625rem, 2.4vw, 2rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--nokam-text);
+}
+
+.nokam-contact__channel-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--nokam-border);
+}
+
+.nokam-contact__channel-item {
+  padding-block: 1.375rem;
+  border-bottom: 1px solid var(--nokam-border);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
+.nokam-contact__channel-title {
+  margin: 0;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--nokam-text);
+}
+
+.nokam-contact__channel-copy {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.62;
+  color: var(--nokam-muted);
+}
+
+.nokam-contact__channel-guidance {
+  margin: 0.125rem 0 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--nokam-muted);
+}
+
+.nokam-contact__channel-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0.15rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--nokam-border-strong);
+  background: transparent;
+  font-family: var(--nokam-font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--nokam-text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    color var(--nokam-duration) var(--nokam-ease),
+    border-color var(--nokam-duration) var(--nokam-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-contact__channel-btn:hover {
+    color: var(--nokam-accent-hover);
+    border-color: var(--nokam-accent-hover);
+  }
+}
+
+.nokam-contact__channel-btn:active {
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-contact__preview-note {
+  margin-top: 1.5rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+  background-color: rgba(255, 255, 255, 0.5);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--nokam-muted);
+}
+
+.nokam-contact__preview-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-contact__preview-note p {
+  margin: 0;
+}
+
+/* کارت فرم تماس */
+.nokam-contact__card {
+  width: 100%;
+  padding: clamp(1.5rem, 3.5vw, 2.5rem);
+  background-color: var(--nokam-white);
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+}
+
+.nokam-contact__card-header {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.125rem;
+  border-bottom: 1px solid var(--nokam-border);
+}
+
+.nokam-contact__card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.35rem;
+}
+
+.nokam-contact__card-icon {
+  color: var(--nokam-accent-hover);
+  flex-shrink: 0;
+}
+
+.nokam-contact__card-title {
+  margin: 0;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.625rem, 2.4vw, 2rem);
+  font-weight: 600;
+  line-height: 1.12;
+  color: var(--nokam-text);
+}
+
+.nokam-contact__card-subtitle {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--nokam-muted);
+}
+
+.nokam-contact__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.nokam-contact__textarea {
+  width: 100%;
+  min-height: 132px;
+  padding: 0.875rem 0.9375rem;
+  border: 1px solid var(--nokam-border-strong);
+  border-radius: var(--nokam-radius-sm);
+  background-color: var(--nokam-white);
+  color: var(--nokam-text);
+  font-family: var(--nokam-font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  resize: vertical;
+  transition:
+    border-color var(--nokam-duration) var(--nokam-ease),
+    box-shadow var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-contact__textarea::placeholder {
+  color: var(--nokam-muted);
+  opacity: 0.65;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-contact__textarea:hover {
+    border-color: var(--nokam-text);
+  }
+}
+
+.nokam-contact__textarea:focus {
+  outline: none;
+  border-color: var(--nokam-text);
+  box-shadow: 0 0 0 3px rgba(167, 121, 80, 0.16);
+}
+
+.nokam-contact__textarea[aria-invalid='true'] {
+  border-color: #9E3B2B;
+}
+
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  .nokam-contact__textarea {
+    font-size: 1rem;
+  }
+}
+
+.nokam-contact__submit {
+  width: 100%;
+}
+
+/* تاییدیه ارسال نمایشی */
+.nokam-contact__confirmation {
+  animation: nokamFadeIn var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-contact__confirmation-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  margin-bottom: 1rem;
+}
+
+.nokam-contact__confirmation-icon {
+  color: var(--nokam-accent-hover);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.nokam-contact__confirmation-kicker {
+  margin: 0 0 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-contact__confirmation-title {
+  margin: 0;
+  font-family: var(--nokam-font-display);
+  font-size: clamp(1.625rem, 2.4vw, 2rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--nokam-text);
+}
+
+.nokam-contact__confirmation-copy {
+  margin: 0 0 1.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--nokam-muted);
+}
+
+.nokam-contact__confirmation-summary {
+  margin: 0 0 1.75rem;
+  border-top: 1px solid var(--nokam-border);
+}
+
+.nokam-contact__confirmation-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.25rem;
+  padding-block: 0.875rem;
+  border-bottom: 1px solid var(--nokam-border);
+}
+
+@media (min-width: 520px) {
+  .nokam-contact__confirmation-row {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 1rem;
+    align-items: baseline;
+  }
+}
+
+.nokam-contact__confirmation-row dt {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--nokam-muted);
+}
+
+.nokam-contact__confirmation-row dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--nokam-text);
+  overflow-wrap: anywhere;
+}
+
+/* بخش پرسش‌های متداول (FAQ Accordion) */
+.nokam-faq {
+  margin-top: clamp(4rem, 7.5vw, 6rem);
+  padding-top: clamp(3rem, 5.5vw, 4.25rem);
+  border-top: 1px solid var(--nokam-border);
+}
+
+.nokam-faq__layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2rem, 4.5vw, 4rem);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .nokam-faq__layout {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+    gap: clamp(3rem, 5.5vw, 5rem);
+  }
+}
+
+.nokam-faq__heading {
+  margin: 0 0 0.875rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.875rem, 3vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--nokam-text);
+  text-wrap: balance;
+}
+
+.nokam-faq__copy {
+  margin: 0;
+  max-width: 36ch;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--nokam-muted);
+}
+
+.nokam-faq__list {
+  border-top: 1px solid var(--nokam-border);
+}
+
+.nokam-faq__item {
+  border-bottom: 1px solid var(--nokam-border);
+}
+
+.nokam-faq__question-heading {
+  margin: 0;
+}
+
+.nokam-faq__trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding-block: 1.375rem;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.nokam-faq__question-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.nokam-faq__category {
+  font-family: var(--nokam-font-sans);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-faq__question-text {
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.375rem, 1.9vw, 1.625rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--nokam-text);
+  transition: color var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-faq__chevron {
+  flex-shrink: 0;
+  color: var(--nokam-muted);
+  transition:
+    transform 240ms var(--nokam-ease),
+    color var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-faq__item--open .nokam-faq__chevron {
+  transform: rotate(180deg);
+  color: var(--nokam-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-faq__trigger:hover .nokam-faq__question-text {
+    color: var(--nokam-accent-hover);
+  }
+
+  .nokam-faq__trigger:hover .nokam-faq__chevron {
+    color: var(--nokam-text);
+  }
+}
+
+.nokam-faq__panel {
+  padding-bottom: 1.5rem;
+  animation: nokamFadeIn var(--nokam-duration) var(--nokam-ease);
+}
+
+.nokam-faq__answer {
+  margin: 0;
+  max-width: 66ch;
+  font-size: 0.9375rem;
+  line-height: 1.72;
+  color: var(--nokam-muted);
+}
+
+/* ==========================================================================
+   صفحه اختصاصی داستان ما (Our Story Page)
+   ========================================================================== */
+
+.nokam-story {
+  padding-block: clamp(2rem, 4.5vw, 3.5rem) clamp(4.5rem, 8vw, 6.75rem);
+  min-height: 64svh;
+}
+
+.nokam-story__eyebrow {
+  margin: 0 0 0.875rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-story__section-heading {
+  margin: 0 0 1.25rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(2rem, 3.4vw, 2.875rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--nokam-text);
+  text-wrap: balance;
+}
+
+.nokam-story__figure {
+  margin: 0;
+}
+
+.nokam-story__caption {
+  margin-top: 0.75rem;
+  font-family: var(--nokam-font-display);
+  font-size: 0.9375rem;
+  font-style: italic;
+  line-height: 1.48;
+  color: var(--nokam-muted);
+}
+
+.nokam-story__figure-label {
+  font-style: normal;
+  font-family: var(--nokam-font-sans);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+/* بخش هیرو Our Story */
+.nokam-story-hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2rem, 4.5vw, 3.75rem);
+  align-items: center;
+  padding-bottom: clamp(3rem, 6vw, 4.75rem);
+  border-bottom: 1px solid var(--nokam-border);
+}
+
+@media (min-width: 960px) {
+  .nokam-story-hero {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: clamp(2.75rem, 5vw, 4.75rem);
+  }
+}
+
+.nokam-story-hero__content {
+  max-width: 540px;
+}
+
+.nokam-story-hero__heading {
+  margin: 0 0 1.25rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(2.5rem, 4.8vw, 4.125rem);
+  font-weight: 600;
+  line-height: 1.03;
+  letter-spacing: -0.02em;
+  color: var(--nokam-text);
+  text-wrap: balance;
+}
+
+.nokam-story-hero__lead {
+  margin: 0 0 1.75rem;
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  line-height: 1.72;
+  color: var(--nokam-muted);
+}
+
+.nokam-story-hero__index {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--nokam-border);
+  color: var(--nokam-border-strong);
+  font-size: 0.75rem;
+}
+
+.nokam-story-hero__index-link {
+  padding: 0.25rem 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--nokam-font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--nokam-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--nokam-duration) var(--nokam-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-story-hero__index-link:hover {
+    color: var(--nokam-accent-hover);
+  }
+}
+
+.nokam-story-hero__index-link:active {
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-story-hero__frame,
+.nokam-story-narrative__frame,
+.nokam-story-gallery__primary-frame,
+.nokam-story-gallery__item-frame {
+  position: relative;
+  width: 100%;
+  background-color: var(--nokam-sand);
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+  overflow: hidden;
+  box-shadow: 0 18px 44px rgba(40, 35, 31, 0.06);
+  transition:
+    border-color 360ms var(--nokam-ease),
+    box-shadow 360ms var(--nokam-ease);
+}
+
+.nokam-story-hero__frame {
+  aspect-ratio: 4 / 3;
+}
+
+.nokam-story-hero__image,
+.nokam-story-narrative__image,
+.nokam-story-gallery__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 620ms var(--nokam-ease);
+}
+
+/* بخش روایت برند (دو ستونه نامتقارن) */
+.nokam-story-narrative {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2.25rem, 5vw, 4rem);
+  align-items: start;
+  padding-block: clamp(3.5rem, 6.5vw, 5.5rem);
+  border-bottom: 1px solid var(--nokam-border);
+}
+
+@media (min-width: 960px) {
+  .nokam-story-narrative {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: clamp(3rem, 6vw, 5.25rem);
+  }
+}
+
+.nokam-story-narrative__frame {
+  aspect-ratio: 4 / 5;
+}
+
+.nokam-story-narrative__content {
+  max-width: 60ch;
+}
+
+.nokam-story-narrative__lead {
+  margin: 0 0 1.5rem;
+  font-size: clamp(1.0625rem, 1.25vw, 1.125rem);
+  line-height: 1.82;
+  color: var(--nokam-text);
+}
+
+.nokam-story-narrative__lead::first-letter {
+  float: left;
+  padding-top: 0.125rem;
+  padding-right: 0.625rem;
+  font-family: var(--nokam-font-display);
+  font-size: 3.75rem;
+  font-weight: 600;
+  line-height: 0.82;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-story-narrative__paragraph {
+  margin: 0 0 1.25rem;
+  font-size: 1rem;
+  line-height: 1.78;
+  color: var(--nokam-muted);
+}
+
+.nokam-story-narrative__quote {
+  margin: 2rem 0 0;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--nokam-border-strong);
+  border-bottom: 1px solid var(--nokam-border-strong);
+}
+
+.nokam-story-narrative__quote p {
+  margin: 0;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.5rem, 2.3vw, 1.9375rem);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.32;
+  color: var(--nokam-text);
+}
+
+/* بخش چهار ستون اصلی: فلسفه، انتخاب قهوه، روش برشته‌کاری و کیفیت */
+.nokam-story-pillars {
+  padding-block: clamp(3.5rem, 6.5vw, 5.5rem);
+  border-bottom: 1px solid var(--nokam-border);
+}
+
+.nokam-story-pillars__header {
+  max-width: 640px;
+  margin-bottom: clamp(2.25rem, 4.5vw, 3.5rem);
+}
+
+.nokam-story-pillars__supporting {
+  margin: 0;
+  max-width: 54ch;
+  font-size: clamp(0.9375rem, 1.15vw, 1.0625rem);
+  line-height: 1.68;
+  color: var(--nokam-muted);
+}
+
+.nokam-story-pillars__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2rem, 4vw, 2.75rem);
+}
+
+@media (min-width: 820px) {
+  .nokam-story-pillars__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(2.75rem, 5vw, 3.75rem) clamp(2.5rem, 5vw, 4.5rem);
+  }
+}
+
+.nokam-story-pillar {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--nokam-border-strong);
+}
+
+.nokam-story-pillar__kicker {
+  margin: 0 0 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-story-pillar__title {
+  margin: 0 0 0.875rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.625rem, 2.3vw, 2.0625rem);
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: -0.01em;
+  color: var(--nokam-text);
+}
+
+.nokam-story-pillar__summary {
+  margin: 0 0 0.875rem;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.66;
+  color: var(--nokam-text);
+}
+
+.nokam-story-pillar__detail {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.72;
+  color: var(--nokam-muted);
+}
+
+/* گالری بصری رُستری و منشا دانه */
+.nokam-story-gallery {
+  padding-block: clamp(3.5rem, 6.5vw, 5.5rem);
+  border-bottom: 1px solid var(--nokam-border);
+}
+
+.nokam-story-gallery__header {
+  max-width: 640px;
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+}
+
+.nokam-story-gallery__supporting {
+  margin: 0;
+  max-width: 54ch;
+  font-size: clamp(0.9375rem, 1.15vw, 1.0625rem);
+  line-height: 1.68;
+  color: var(--nokam-muted);
+}
+
+.nokam-story-gallery__primary {
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+}
+
+.nokam-story-gallery__primary-frame {
+  aspect-ratio: 16 / 9;
+}
+
+.nokam-story-gallery__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(1.75rem, 3.5vw, 2.5rem);
+}
+
+@media (min-width: 720px) {
+  .nokam-story-gallery__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.5rem, 2.8vw, 2.25rem);
+  }
+}
+
+.nokam-story-gallery__item-frame {
+  aspect-ratio: 4 / 3;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nokam-story__figure:hover .nokam-story-hero__frame,
+  .nokam-story__figure:hover .nokam-story-narrative__frame,
+  .nokam-story__figure:hover .nokam-story-gallery__primary-frame,
+  .nokam-story__figure:hover .nokam-story-gallery__item-frame {
+    border-color: var(--nokam-border-strong);
+    box-shadow: 0 22px 50px rgba(40, 35, 31, 0.1);
+  }
+
+  .nokam-story__figure:hover .nokam-story-hero__image,
+  .nokam-story__figure:hover .nokam-story-narrative__image,
+  .nokam-story__figure:hover .nokam-story-gallery__image {
+    transform: scale(1.028);
+    will-change: transform;
+  }
+}
+
+/* بخش فراخوان پایانی به فروشگاه و ژورنال */
+.nokam-story-cta {
+  padding-top: clamp(3.5rem, 6.5vw, 5.5rem);
+}
+
+.nokam-story-cta__inner {
+  max-width: 760px;
+  margin-inline: auto;
+  padding: clamp(2.5rem, 5vw, 4rem) clamp(1.5rem, 4vw, 3.5rem);
+  background-color: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-md);
+  text-align: center;
+}
+
+.nokam-story-cta__heading {
+  margin: 0 0 1rem;
+  font-family: var(--nokam-font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(2rem, 3.5vw, 2.875rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--nokam-text);
+  text-wrap: balance;
+}
+
+.nokam-story-cta__copy {
+  margin: 0 auto 2rem;
+  max-width: 50ch;
+  font-size: clamp(0.9375rem, 1.15vw, 1.0625rem);
+  line-height: 1.68;
+  color: var(--nokam-muted);
+}
+
+.nokam-story-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem;
+}
+
+.nokam-story-cta__actions .nokam-btn {
+  gap: 0.5rem;
+}
+
+/* ==========================================================================
    نوار اعلان پیش‌نمایش فاز اول (فقط هنگام تعامل کاربر نمایش داده می‌شود)
    ========================================================================== */
 
@@ -3608,6 +5967,37 @@ body {
   }
 }
 
+@keyframes nokamFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes nokamSearchPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nokamSearchPanelOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
 @keyframes nokamSlideIn {
   from {
     opacity: 0;
@@ -3644,6 +6034,7 @@ body {
   .nokam-notice__close:active,
   .nokam-shop__filter-btn:active,
   .nokam-pdp__weight-btn:active,
+  .nokam-search__suggestion-btn:active,
   .nokam-footer__link:active::after {
     transform: none;
   }
@@ -3664,7 +6055,13 @@ body {
   .nokam-philosophy__cta:active .nokam-philosophy__cta-icon,
   .nokam-guide-card,
   .nokam-guide-card__image,
-  .nokam-roasting__image {
+  .nokam-roasting__image,
+  .nokam-journal-featured__image,
+  .nokam-journal-card__image,
+  .nokam-story-hero__image,
+  .nokam-story-narrative__image,
+  .nokam-story-gallery__image,
+  .nokam-faq__chevron {
     transform: none !important;
     will-change: auto;
   }
@@ -3715,7 +6112,12 @@ body {
   .nokam-philosophy__media:hover .nokam-philosophy__image,
   .nokam-philosophy__cta:hover .nokam-philosophy__cta-icon,
   .nokam-guide-card:hover .nokam-guide-card__image,
-  .nokam-roasting__media:hover .nokam-roasting__image {
+  .nokam-roasting__media:hover .nokam-roasting__image,
+  .nokam-journal-featured:hover .nokam-journal-featured__image,
+  .nokam-journal-card:hover .nokam-journal-card__image,
+  .nokam-story__figure:hover .nokam-story-hero__image,
+  .nokam-story__figure:hover .nokam-story-narrative__image,
+  .nokam-story__figure:hover .nokam-story-gallery__image {
     transform: none !important;
     will-change: auto;
   }

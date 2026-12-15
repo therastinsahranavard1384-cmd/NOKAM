@@ -17,12 +17,16 @@ export interface PreviewNoticePayload {
 interface SiteHeaderProps {
   activeNavId: string;
   isMobileMenuOpen: boolean;
+  isSearchOpen?: boolean;
+  isAccountActive?: boolean;
+  isSignedIn?: boolean;
   isBagActive?: boolean;
   bagItemCount: number;
   onMobileMenuOpenChange: (open: boolean) => void;
+  onOpenSearch: () => void;
+  onOpenAccount: () => void;
   onOpenBag: () => void;
   onSelectNav: (item: NavItem) => void;
-  onTriggerPreviewNotice: (notice: PreviewNoticePayload) => void;
 }
 
 /** نگاشت شناسه هر دکمه کاربردی به آیکون مربوطه (برچسب متنی روی خود دکمه قرار دارد) */
@@ -39,17 +43,21 @@ function renderUtilityIcon(id: UtilityAction['id']) {
 
 /**
  * کامپوننت هدر سایت و کشوی ناوبری موبایل.
- * شامل لوگوی تایپوگرافیک NOKAM، لینک پرش به محتوا، منوی ۶گانه دسکتاپ و آیکون‌های پیش‌نمایش فاز اول است.
+ * شامل لوگوی تایپوگرافیک NOKAM، لینک پرش به محتوا، منوی ۶گانه دسکتاپ و ابزارک‌های جستجو، حساب کاربری و سبد خرید است.
  */
 export function SiteHeader({
   activeNavId,
   isMobileMenuOpen,
+  isSearchOpen = false,
+  isAccountActive = false,
+  isSignedIn = false,
   isBagActive = false,
   bagItemCount,
   onMobileMenuOpenChange,
+  onOpenSearch,
+  onOpenAccount,
   onOpenBag,
   onSelectNav,
-  onTriggerPreviewNotice,
 }: SiteHeaderProps) {
   // ارجاع‌های DOM برای حبس فوکوس داخل کشو و مدیریت بازگشت فوکوس به دکمه منو
   const drawerRef = useRef<HTMLDivElement | null>(null);
@@ -133,22 +141,24 @@ export function SiteHeader({
     }
   };
 
-  /** مدیریت کلیک روی ابزارک‌های هدر: باز کردن کشوی سبد خرید برای Bag و اعلان پیش‌نمایش برای Search و Account */
+  /** مدیریت کلیک روی ابزارک‌های هدر: جستجو، حساب کاربری و سبد خرید */
   const handleUtilityClick = (action: UtilityAction, fromMobile = false) => {
     if (fromMobile) {
       shouldRestoreFocusRef.current = false;
       onMobileMenuOpenChange(false);
     }
 
-    if (action.id === 'bag') {
-      onOpenBag();
+    if (action.id === 'search') {
+      onOpenSearch();
       return;
     }
 
-    onTriggerPreviewNotice({
-      title: action.noticeTitle,
-      message: action.noticeMessage,
-    });
+    if (action.id === 'account') {
+      onOpenAccount();
+      return;
+    }
+
+    onOpenBag();
   };
 
   return (
@@ -156,7 +166,7 @@ export function SiteHeader({
       <header
         className="nokam-header"
         id="top"
-        inert={isMobileMenuOpen || undefined}
+        inert={isMobileMenuOpen || isSearchOpen || undefined}
       >
         {/* لینک دسترسی‌پذیری برای پرش سریع کاربران کیبورد به محتوای اصلی */}
         <a href="#main-content" className="nokam-skip-link">
@@ -207,30 +217,55 @@ export function SiteHeader({
             >
               {UTILITY_ACTIONS.map((action) => {
                 const isBag = action.id === 'bag';
+                const isSearch = action.id === 'search';
+                const isAccount = action.id === 'account';
                 return (
                   <button
                     key={action.id}
                     type="button"
                     className={`nokam-icon-btn ${
                       isBag ? 'nokam-bag-btn' : ''
-                    } ${isBag && isBagActive ? 'nokam-bag-btn--active' : ''}`}
-                    data-phase-preview={isBag ? undefined : 'true'}
+                    } ${isBag && isBagActive ? 'nokam-bag-btn--active' : ''} ${
+                      isAccount && isAccountActive
+                        ? 'nokam-account-btn--active'
+                        : ''
+                    }`}
                     aria-label={
                       isBag
                         ? `Shopping bag (${bagItemCount} ${
                             bagItemCount === 1 ? 'item' : 'items'
                           })`
-                        : `${action.label} — visual preview placeholder`
+                        : isSearch
+                          ? 'Search coffees'
+                          : isSignedIn
+                            ? 'Account (Signed in)'
+                            : 'Account — Sign In or Create Account'
                     }
                     title={
                       isBag
                         ? `Shopping bag (${bagItemCount})`
-                        : `${action.label} (Preview placeholder)`
+                        : isSearch
+                          ? 'Search coffees'
+                          : isSignedIn
+                            ? 'Member Account (Signed in)'
+                            : 'Account'
                     }
-                    aria-current={isBag && isBagActive ? 'page' : undefined}
+                    aria-expanded={isSearch ? isSearchOpen : undefined}
+                    aria-controls={isSearch ? 'nokam-search-overlay' : undefined}
+                    aria-current={
+                      (isBag && isBagActive) || (isAccount && isAccountActive)
+                        ? 'page'
+                        : undefined
+                    }
                     onClick={() => handleUtilityClick(action)}
                   >
                     {renderUtilityIcon(action.id)}
+                    {isAccount && isSignedIn && (
+                      <span
+                        className="nokam-account-btn__dot"
+                        aria-hidden="true"
+                      />
+                    )}
                     {isBag && bagItemCount > 0 && (
                       <span className="nokam-bag-btn__count" aria-hidden="true">
                         {bagItemCount > 99 ? '99+' : bagItemCount}
@@ -349,18 +384,28 @@ export function SiteHeader({
               <div className="nokam-drawer__utility-list">
                 {UTILITY_ACTIONS.map((action) => {
                   const isBag = action.id === 'bag';
+                  const isSearch = action.id === 'search';
+                  const isAccount = action.id === 'account';
+                  const isUtilityActive =
+                    (isBag && isBagActive) || (isAccount && isAccountActive);
                   return (
                     <button
                       key={action.id}
                       type="button"
-                      className="nokam-drawer__utility-btn"
-                      data-phase-preview={isBag ? undefined : 'true'}
+                      className={`nokam-drawer__utility-btn ${
+                        isUtilityActive ? 'nokam-drawer__utility-btn--active' : ''
+                      }`}
+                      aria-current={isUtilityActive ? 'page' : undefined}
                       aria-label={
                         isBag
                           ? `Shopping bag (${bagItemCount} ${
                               bagItemCount === 1 ? 'item' : 'items'
                             })`
-                          : `${action.label} — visual preview placeholder`
+                          : isSearch
+                            ? 'Search coffees'
+                            : isSignedIn
+                              ? 'Account (Signed in)'
+                              : 'Account'
                       }
                       onClick={() => handleUtilityClick(action, true)}
                     >
@@ -373,7 +418,11 @@ export function SiteHeader({
                           ? `${bagItemCount} ${
                               bagItemCount === 1 ? 'item' : 'items'
                             }`
-                          : 'Not connected'}
+                          : isSearch
+                            ? 'Catalog'
+                            : isSignedIn
+                              ? 'Signed in'
+                              : 'Sign in'}
                       </span>
                     </button>
                   );

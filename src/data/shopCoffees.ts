@@ -273,6 +273,31 @@ export function getRelatedShopProducts(
   return scored.slice(0, limit);
 }
 
+/** جستجوی آنی در محصولات واقعی NOKAM بر اساس نام، دسته‌بندی، خاستگاه، درجه رُست و نت‌های طعمی */
+export function searchShopProducts(query: string): ShopProduct[] {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) {
+    return [];
+  }
+
+  const tokens = normalized.split(/\s+/).filter(Boolean);
+
+  return SHOP_PRODUCTS.filter((product) => {
+    const searchableFields = [
+      product.name,
+      product.primaryCategory,
+      ...product.categories,
+      product.origin,
+      product.roastLevel,
+      ...product.tastingNotes,
+    ].map((field) => field.toLowerCase());
+
+    return tokens.every((token) =>
+      searchableFields.some((field) => field.includes(token))
+    );
+  });
+}
+
 /** قالب‌بندی یکپارچه قیمت دلاری با اعداد هم‌عرض */
 export function formatPrice(amount: number): string {
   return `$${amount.toFixed(2)}`;

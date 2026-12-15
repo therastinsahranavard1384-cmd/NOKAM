@@ -7,8 +7,18 @@
 export interface FooterNavLink {
   id: string;
   label: string;
-  /** شناسه مقصد در سایت (top، shop، coffee-guide، coffee-philosophy)؛ در صورت نبود صفحه، null است */
-  targetId: 'top' | 'shop' | 'coffee-guide' | 'coffee-philosophy' | null;
+  /** شناسه مقصد در سایت (top، shop، journal، contact، account، bag، coffee-guide، coffee-philosophy)؛ در صورت نبود صفحه، null است */
+  targetId:
+    | 'top'
+    | 'shop'
+    | 'our-story'
+    | 'journal'
+    | 'contact'
+    | 'account'
+    | 'bag'
+    | 'coffee-guide'
+    | 'coffee-philosophy'
+    | null;
   href?: string;
 }
 
@@ -32,15 +42,17 @@ export const FOOTER_EXPLORE_ITEMS: readonly FooterNavLink[] = [
   {
     id: 'footer-our-story',
     label: 'Our Story',
-    targetId: 'coffee-philosophy',
-    href: '#coffee-philosophy',
+    targetId: 'our-story',
+    href: '#our-story',
   },
 ];
 
-/** لینک‌های ستون Information (در این فاز صفحه اختصاصی ندارند و غیرفعال هستند) */
+/** لینک‌های ستون Information */
 export const FOOTER_INFO_ITEMS: readonly FooterNavLink[] = [
-  { id: 'footer-journal', label: 'Journal', targetId: null },
-  { id: 'footer-contact', label: 'Contact', targetId: null },
+  { id: 'footer-journal', label: 'Journal', targetId: 'journal', href: '#journal' },
+  { id: 'footer-contact', label: 'Contact', targetId: 'contact', href: '#contact' },
+  { id: 'footer-account', label: 'Account', targetId: 'account', href: '#account' },
+  { id: 'footer-bag', label: 'Shopping Bag', targetId: 'bag', href: '#bag' },
 ];
 
 /** متن‌های بخش فرم دمو خبرنامه در فوتر */
@@ -51,7 +63,9 @@ export const FOOTER_NEWSLETTER_COPY = {
     'Receive occasional notes, coffee inspiration, and updates from NOKAM.',
   emailPlaceholder: 'Your email address',
   buttonLabel: 'Subscribe',
-  validationError: 'Please enter a valid email address.',
+  emptyError: 'Please enter your email address.',
+  validationError:
+    'Please enter a valid email address (for example, name@domain.com).',
   demoNotice:
     'Demo preview only — newsletter sign-up is not connected to a mailing service yet, so your email was not stored or subscribed.',
 } as const;

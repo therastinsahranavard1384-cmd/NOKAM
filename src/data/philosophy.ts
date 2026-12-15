@@ -13,7 +13,4 @@ export const PHILOSOPHY_COPY = {
   imageSrcMobile: '/src/assets/images/nokam_philosophy_pourover_sm.webp',
   imageAlt:
     'Pour-over coffee brewing with a matte black gooseneck kettle pouring hot water into a ribbed glass dripper over a warm stoneware cup in soft natural window light',
-  noticeTitle: 'Our Philosophy — Upcoming Page',
-  noticeMessage:
-    'The dedicated Coffee Philosophy and Our Story page is planned for a later phase of the NOKAM Coffee Roasters website.',
 } as const;
