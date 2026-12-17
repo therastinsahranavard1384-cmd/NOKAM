@@ -1,20 +1,112 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# NOKAM Coffee Roasters
 
-# Run and deploy your AI Studio app
+A premium editorial e-commerce experience for a specialty coffee brand.
 
-This contains everything you need to run your app locally.
+**Live Demo:** https://nokam-coffee-roasters.ai.studio/  
+**GitHub Repository:** https://github.com/therastinsahranavard1384-cmd/NOKAM
 
-View your app in AI Studio: https://ai.studio/apps/5716f185-9123-4a0b-a7b5-8e9f60c69589
+---
 
-## Run Locally
+## Overview
 
-**Prerequisites:**  Node.js
+NOKAM is a modern coffee brand website designed around a premium editorial visual identity.
 
+The project combines minimalist layouts, refined typography, carefully selected imagery, and subtle interactions to create a polished digital experience for a specialty coffee brand.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Built with React and Vite, NOKAM focuses on responsive design, smooth navigation, reusable components, and a consistent visual language across its pages.
+
+## Features
+
+- **Home Page** — Editorial-style landing page introducing the brand.
+- **Shop** — Product catalog with category filtering and sorting.
+- **Product Details** — Individual product pages with selectable package weights.
+- **Shopping Bag** — Interactive cart with quantity management, item removal, and persistent local storage.
+- **Search** — Search overlay for navigating products and content.
+- **Journal** — Editorial section featuring five coffee-related articles.
+- **Our Story** — Brand story and identity presentation.
+- **Contact** — Contact page with a frontend demonstration form.
+- **Account** — Demonstration account interface.
+- **Newsletter** — Frontend newsletter subscription interaction.
+
+## Tech Stack
+
+- React 19
+- TypeScript
+- Vite
+- CSS
+- Lucide React
+- Browser Local Storage
+
+## Design & User Experience
+
+The visual direction is inspired by premium specialty coffee brands and editorial design.
+
+Key design elements include:
+
+- Refined typography using Cormorant Garamond and Inter.
+- Warm cream backgrounds and a restrained color palette.
+- High-quality optimized WebP imagery.
+- Subtle motion and interaction effects.
+- Responsive layouts for desktop and mobile devices.
+- Accessible navigation and keyboard interactions.
+
+## Getting Started
+
+Clone the repository:
+
+```bash
+git clone https://github.com/therastinsahranavard1384-cmd/NOKAM.git
+```
+
+Navigate into the project directory:
+
+```bash
+cd NOKAM
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Create a production build:
+
+```bash
+npm run build
+```
+
+## Project Status
+
+The frontend implementation is complete.
+
+The application has undergone browser-based functional and responsive testing, including navigation, product filtering, cart interactions, journal navigation, and mobile layouts.
+
+## Demo Limitations
+
+NOKAM is a frontend portfolio project. Some features are demonstrations rather than production services:
+
+- No real payment gateway or checkout processing.
+- No backend database.
+- Account functionality is simulated; no real authentication.
+- Contact form submissions are not sent to a server.
+- Newsletter subscriptions are not connected to an email service.
+- Shopping bag data is stored locally in the browser.
+
+## Author
+
+**Rastin Sahranavard**
+
+Mechanical Engineering Student | Frontend Developer
+
+GitHub: https://github.com/therastinsahranavard1384-cmd
+
+---
+
+*Designed and developed as a frontend portfolio project.*
