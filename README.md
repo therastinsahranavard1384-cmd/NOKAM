@@ -1,4 +1,7 @@
 <img width="1907" height="922" alt="nokam-homepage" src="https://github.com/user-attachments/assets/9dffc61b-2b7e-4bb3-9d09-24d953978553" />
+## Shop Experience
+<img width="1902" height="887" alt="nokam-shop" src="https://github.com/user-attachments/assets/e4bfcf85-891a-49f9-a516-dd4c77de6631" />
+
 # NOKAM Coffee Roasters
 
 A premium editorial e-commerce experience for a specialty coffee brand.
