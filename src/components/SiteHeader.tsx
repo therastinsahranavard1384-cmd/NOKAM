@@ -219,45 +219,66 @@ export function SiteHeader({
                 const isBag = action.id === 'bag';
                 const isSearch = action.id === 'search';
                 const isAccount = action.id === 'account';
+                const commonClassName = `nokam-icon-btn ${
+                  isBag ? 'nokam-bag-btn' : ''
+                } ${isBag && isBagActive ? 'nokam-bag-btn--active' : ''} ${
+                  isAccount && isAccountActive
+                    ? 'nokam-account-btn--active'
+                    : ''
+                }`;
+                const commonAriaLabel = isBag
+                  ? `Shopping bag (${bagItemCount} ${
+                      bagItemCount === 1 ? 'item' : 'items'
+                    })`
+                  : isSearch
+                    ? 'Search coffees'
+                    : isSignedIn
+                      ? 'Account (Signed in)'
+                      : 'Account — Sign In or Create Account';
+                const commonTitle = isBag
+                  ? `Shopping bag (${bagItemCount})`
+                  : isSearch
+                    ? 'Search coffees'
+                    : isSignedIn
+                      ? 'Member Account (Signed in)'
+                      : 'Account';
+
+                if (isSearch) {
+                  return (
+                    <button
+                      key={action.id}
+                      type="button"
+                      className={commonClassName}
+                      aria-label={commonAriaLabel}
+                      title={commonTitle}
+                      aria-haspopup="dialog"
+                      aria-expanded={isSearchOpen}
+                      aria-controls={
+                        isSearchOpen ? 'nokam-search-overlay' : undefined
+                      }
+                      onClick={() => handleUtilityClick(action)}
+                    >
+                      {renderUtilityIcon(action.id)}
+                    </button>
+                  );
+                }
+
                 return (
-                  <button
+                  <a
                     key={action.id}
-                    type="button"
-                    className={`nokam-icon-btn ${
-                      isBag ? 'nokam-bag-btn' : ''
-                    } ${isBag && isBagActive ? 'nokam-bag-btn--active' : ''} ${
-                      isAccount && isAccountActive
-                        ? 'nokam-account-btn--active'
-                        : ''
-                    }`}
-                    aria-label={
-                      isBag
-                        ? `Shopping bag (${bagItemCount} ${
-                            bagItemCount === 1 ? 'item' : 'items'
-                          })`
-                        : isSearch
-                          ? 'Search coffees'
-                          : isSignedIn
-                            ? 'Account (Signed in)'
-                            : 'Account — Sign In or Create Account'
-                    }
-                    title={
-                      isBag
-                        ? `Shopping bag (${bagItemCount})`
-                        : isSearch
-                          ? 'Search coffees'
-                          : isSignedIn
-                            ? 'Member Account (Signed in)'
-                            : 'Account'
-                    }
-                    aria-expanded={isSearch ? isSearchOpen : undefined}
-                    aria-controls={isSearch ? 'nokam-search-overlay' : undefined}
+                    href={isAccount ? '#account' : '#bag'}
+                    className={commonClassName}
+                    aria-label={commonAriaLabel}
+                    title={commonTitle}
                     aria-current={
                       (isBag && isBagActive) || (isAccount && isAccountActive)
                         ? 'page'
                         : undefined
                     }
-                    onClick={() => handleUtilityClick(action)}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      handleUtilityClick(action);
+                    }}
                   >
                     {renderUtilityIcon(action.id)}
                     {isAccount && isSignedIn && (
@@ -271,14 +292,14 @@ export function SiteHeader({
                         {bagItemCount > 99 ? '99+' : bagItemCount}
                       </span>
                     )}
-                  </button>
+                  </a>
                 );
               })}
             </div>
 
-            {/* دکمه مستقیم سبد خرید در موبایل زیر ۶۴۰px */}
-            <button
-              type="button"
+            {/* لینک مستقیم سبد خرید در موبایل زیر ۶۴۰px */}
+            <a
+              href="#bag"
               className={`nokam-icon-btn nokam-bag-btn nokam-bag-btn--mobile ${
                 isBagActive ? 'nokam-bag-btn--active' : ''
               }`}
@@ -286,7 +307,10 @@ export function SiteHeader({
                 bagItemCount === 1 ? 'item' : 'items'
               })`}
               aria-current={isBagActive ? 'page' : undefined}
-              onClick={onOpenBag}
+              onClick={(event) => {
+                event.preventDefault();
+                onOpenBag();
+              }}
             >
               {renderUtilityIcon('bag')}
               {bagItemCount > 0 && (
@@ -294,14 +318,15 @@ export function SiteHeader({
                   {bagItemCount > 99 ? '99+' : bagItemCount}
                 </span>
               )}
-            </button>
+            </a>
 
             <button
               ref={toggleBtnRef}
               type="button"
               className="nokam-menu-toggle"
+              aria-haspopup="dialog"
               aria-expanded={isMobileMenuOpen}
-              aria-controls="nokam-mobile-drawer"
+              aria-controls={isMobileMenuOpen ? 'nokam-mobile-drawer' : undefined}
               aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               onClick={() => onMobileMenuOpenChange(!isMobileMenuOpen)}
             >
@@ -388,27 +413,20 @@ export function SiteHeader({
                   const isAccount = action.id === 'account';
                   const isUtilityActive =
                     (isBag && isBagActive) || (isAccount && isAccountActive);
-                  return (
-                    <button
-                      key={action.id}
-                      type="button"
-                      className={`nokam-drawer__utility-btn ${
-                        isUtilityActive ? 'nokam-drawer__utility-btn--active' : ''
-                      }`}
-                      aria-current={isUtilityActive ? 'page' : undefined}
-                      aria-label={
-                        isBag
-                          ? `Shopping bag (${bagItemCount} ${
-                              bagItemCount === 1 ? 'item' : 'items'
-                            })`
-                          : isSearch
-                            ? 'Search coffees'
-                            : isSignedIn
-                              ? 'Account (Signed in)'
-                              : 'Account'
-                      }
-                      onClick={() => handleUtilityClick(action, true)}
-                    >
+                  const utilityClassName = `nokam-drawer__utility-btn ${
+                    isUtilityActive ? 'nokam-drawer__utility-btn--active' : ''
+                  }`;
+                  const utilityAriaLabel = isBag
+                    ? `Shopping bag (${bagItemCount} ${
+                        bagItemCount === 1 ? 'item' : 'items'
+                      })`
+                    : isSearch
+                      ? 'Search coffees'
+                      : isSignedIn
+                        ? 'Account (Signed in)'
+                        : 'Account';
+                  const utilityContent = (
+                    <>
                       <span className="nokam-drawer__utility-name">
                         {renderUtilityIcon(action.id)}
                         <span>{action.label}</span>
@@ -424,7 +442,38 @@ export function SiteHeader({
                               ? 'Signed in'
                               : 'Sign in'}
                       </span>
-                    </button>
+                    </>
+                  );
+
+                  if (isSearch) {
+                    return (
+                      <button
+                        key={action.id}
+                        type="button"
+                        className={utilityClassName}
+                        aria-haspopup="dialog"
+                        aria-label={utilityAriaLabel}
+                        onClick={() => handleUtilityClick(action, true)}
+                      >
+                        {utilityContent}
+                      </button>
+                    );
+                  }
+
+                  return (
+                    <a
+                      key={action.id}
+                      href={isAccount ? '#account' : '#bag'}
+                      className={utilityClassName}
+                      aria-current={isUtilityActive ? 'page' : undefined}
+                      aria-label={utilityAriaLabel}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        handleUtilityClick(action, true);
+                      }}
+                    >
+                      {utilityContent}
+                    </a>
                   );
                 })}
               </div>

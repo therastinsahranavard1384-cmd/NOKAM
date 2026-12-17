@@ -1,3 +1,6 @@
+import roastingSceneImage from '../assets/images/nokam_roasting_scene.webp';
+import roastingSceneMobileImage from '../assets/images/nokam_roasting_scene_sm.webp';
+
 /**
  * داده‌های بخش فرآیند برشته‌کاری (Roasting Process — فاز پنجم).
  * متن‌ها به‌صورت روایت آموزشی و تاییدشده نوشته شده‌اند و هیچ ادعای غیرمستندی
@@ -18,8 +21,8 @@ export const ROASTING_COPY = {
   heading: 'The craft behind every roast.',
   supportingText:
     'Roasting is where careful attention meets the character of coffee. Every stage contributes to the experience in your cup.',
-  imageSrc: '/src/assets/images/nokam_roasting_scene.webp',
-  imageSrcMobile: '/src/assets/images/nokam_roasting_scene_sm.webp',
+  imageSrc: roastingSceneImage,
+  imageSrcMobile: roastingSceneMobileImage,
   imageAlt:
     'Freshly roasted coffee beans cooling inside a matte charcoal and brushed bronze tray with gentle steam rising in warm sunlit roastery light',
 } as const;

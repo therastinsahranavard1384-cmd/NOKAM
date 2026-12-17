@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import { ArrowRight, Coffee } from 'lucide-react';
 import {
   JOURNAL_ARTICLES,
@@ -7,7 +7,11 @@ import {
   type JournalArticle,
   type JournalCategory,
 } from '../data/journalArticles';
-import { JournalArticleView } from './JournalArticleView';
+import { RouteFallback } from './RouteFallback';
+
+const JournalArticleView = lazy(() =>
+  import('./JournalArticleView').then((m) => ({ default: m.JournalArticleView }))
+);
 
 /** مشخصات ورودی صفحه اصلی ژورنال NOKAM */
 interface JournalPageProps {
@@ -88,11 +92,13 @@ export function JournalPage({
 
   if (selectedArticle) {
     return (
-      <JournalArticleView
-        article={selectedArticle}
-        onBackToJournal={handleBackToJournal}
-        onSelectArticle={handleOpenArticle}
-      />
+      <Suspense fallback={<RouteFallback label="Loading article" />}>
+        <JournalArticleView
+          article={selectedArticle}
+          onBackToJournal={handleBackToJournal}
+          onSelectArticle={handleOpenArticle}
+        />
+      </Suspense>
     );
   }
 
@@ -151,16 +157,21 @@ export function JournalPage({
             className="nokam-journal-featured"
             aria-labelledby="nokam-journal-featured-title"
           >
-            <button
-              type="button"
+            <a
+              href={`#journal/${featuredArticle.slug}`}
               className="nokam-journal-featured__media-btn"
               aria-label={`Read featured article: ${featuredArticle.title}`}
-              onClick={() => handleOpenArticle(featuredArticle)}
+              onClick={(event) => {
+                event.preventDefault();
+                handleOpenArticle(featuredArticle);
+              }}
             >
               <div className="nokam-journal-featured__media">
                 {!imageErrors[`featured-${featuredArticle.id}`] ? (
                   <img
                     src={featuredArticle.coverImageSrc}
+                    srcSet={featuredArticle.coverImageSrcSet}
+                    sizes="(max-width: 900px) 100vw, 680px"
                     alt={featuredArticle.coverImageAlt}
                     width={1280}
                     height={800}
@@ -182,7 +193,7 @@ export function JournalPage({
                   </div>
                 )}
               </div>
-            </button>
+            </a>
 
             <div className="nokam-journal-featured__content">
               <p className="nokam-journal-featured__meta">
@@ -197,13 +208,16 @@ export function JournalPage({
                 id="nokam-journal-featured-title"
                 className="nokam-journal-featured__title"
               >
-                <button
-                  type="button"
+                <a
+                  href={`#journal/${featuredArticle.slug}`}
                   className="nokam-journal-featured__title-btn"
-                  onClick={() => handleOpenArticle(featuredArticle)}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    handleOpenArticle(featuredArticle);
+                  }}
                 >
                   {featuredArticle.title}
-                </button>
+                </a>
               </h2>
 
               <p className="nokam-journal-featured__excerpt">
@@ -216,10 +230,13 @@ export function JournalPage({
               </p>
 
               <div className="nokam-journal-featured__actions">
-                <button
-                  type="button"
+                <a
+                  href={`#journal/${featuredArticle.slug}`}
                   className="nokam-btn nokam-btn--primary"
-                  onClick={() => handleOpenArticle(featuredArticle)}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    handleOpenArticle(featuredArticle);
+                  }}
                 >
                   <span>Read Essay</span>
                   <ArrowRight
@@ -227,7 +244,7 @@ export function JournalPage({
                     strokeWidth={1.65}
                     aria-hidden="true"
                   />
-                </button>
+                </a>
               </div>
             </div>
           </article>
@@ -247,90 +264,102 @@ export function JournalPage({
                 visibleArticles.length === 1 ? 'nokam-journal__grid--one' : ''
               }`}
             >
-              {visibleArticles.map((article) => (
-                <article key={article.id} className="nokam-journal-card">
-                  <button
-                    type="button"
-                    className="nokam-journal-card__media-btn"
-                    aria-label={`Read ${article.title}`}
-                    onClick={() => handleOpenArticle(article)}
-                  >
-                    <div className="nokam-journal-card__media">
-                      {!imageErrors[article.id] ? (
-                        <img
-                          src={article.coverImageSrc}
-                          alt={article.coverImageAlt}
-                          width={840}
-                          height={630}
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          className="nokam-journal-card__image"
-                          onError={() => markImageError(article.id)}
-                        />
-                      ) : (
-                        <div
-                          className="nokam-coffee-card__fallback"
-                          role="img"
-                          aria-label={`${article.title} cover placeholder`}
+              {visibleArticles.map((article) => {
+                const articleHref = `#journal/${article.slug}`;
+                const handleOpenCardArticle = (
+                  event: React.MouseEvent<HTMLAnchorElement>
+                ) => {
+                  event.preventDefault();
+                  handleOpenArticle(article);
+                };
+
+                return (
+                  <article key={article.id} className="nokam-journal-card">
+                    <a
+                      href={articleHref}
+                      className="nokam-journal-card__media-btn"
+                      aria-label={`Read ${article.title}`}
+                      onClick={handleOpenCardArticle}
+                    >
+                      <div className="nokam-journal-card__media">
+                        {!imageErrors[article.id] ? (
+                          <img
+                            src={article.coverImageSrc}
+                            srcSet={article.coverImageSrcSet}
+                            sizes="(max-width: 767px) 100vw, 420px"
+                            alt={article.coverImageAlt}
+                            width={840}
+                            height={630}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="nokam-journal-card__image"
+                            onError={() => markImageError(article.id)}
+                          />
+                        ) : (
+                          <div
+                            className="nokam-coffee-card__fallback"
+                            role="img"
+                            aria-label={`${article.title} cover placeholder`}
+                          >
+                            <Coffee
+                              size={24}
+                              strokeWidth={1.35}
+                              aria-hidden="true"
+                            />
+                            <span>NOKAM JOURNAL</span>
+                          </div>
+                        )}
+                      </div>
+                    </a>
+
+                    <div className="nokam-journal-card__body">
+                      <p className="nokam-journal-card__meta">
+                        <span>{article.category}</span>
+                        <span aria-hidden="true">·</span>
+                        <time dateTime={article.publishedAt}>
+                          {article.publishedAt}
+                        </time>
+                        <span aria-hidden="true">·</span>
+                        <span>{article.readTime}</span>
+                      </p>
+
+                      <h3 className="nokam-journal-card__title">
+                        <a
+                          href={articleHref}
+                          className="nokam-journal-card__title-btn"
+                          onClick={handleOpenCardArticle}
                         >
-                          <Coffee
-                            size={24}
-                            strokeWidth={1.35}
+                          {article.title}
+                        </a>
+                      </h3>
+
+                      <p className="nokam-journal-card__excerpt">
+                        {article.excerpt}
+                      </p>
+
+                      <div className="nokam-journal-card__footer">
+                        <span className="nokam-journal-card__author">
+                          {article.author.name}
+                        </span>
+
+                        <a
+                          href={articleHref}
+                          className="nokam-journal-card__read"
+                          onClick={handleOpenCardArticle}
+                        >
+                          <span>Read Essay</span>
+                          <ArrowRight
+                            size={14}
+                            strokeWidth={1.7}
                             aria-hidden="true"
                           />
-                          <span>NOKAM JOURNAL</span>
-                        </div>
-                      )}
+                        </a>
+                      </div>
                     </div>
-                  </button>
-
-                  <div className="nokam-journal-card__body">
-                    <p className="nokam-journal-card__meta">
-                      <span>{article.category}</span>
-                      <span aria-hidden="true">·</span>
-                      <time dateTime={article.publishedAt}>
-                        {article.publishedAt}
-                      </time>
-                      <span aria-hidden="true">·</span>
-                      <span>{article.readTime}</span>
-                    </p>
-
-                    <h3 className="nokam-journal-card__title">
-                      <button
-                        type="button"
-                        className="nokam-journal-card__title-btn"
-                        onClick={() => handleOpenArticle(article)}
-                      >
-                        {article.title}
-                      </button>
-                    </h3>
-
-                    <p className="nokam-journal-card__excerpt">
-                      {article.excerpt}
-                    </p>
-
-                    <div className="nokam-journal-card__footer">
-                      <span className="nokam-journal-card__author">
-                        {article.author.name}
-                      </span>
-
-                      <button
-                        type="button"
-                        className="nokam-journal-card__read"
-                        onClick={() => handleOpenArticle(article)}
-                      >
-                        <span>Read Essay</span>
-                        <ArrowRight
-                          size={14}
-                          strokeWidth={1.7}
-                          aria-hidden="true"
-                        />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           </div>
         )}

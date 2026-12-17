@@ -1,7 +1,16 @@
-import ethiopiaOriginsImg from '../assets/images/journal_ethiopia_origins_1797259222518.jpg';
-import cuppingTableImg from '../assets/images/journal_cupping_table_1797259224909.jpg';
-import roasteryTrayImg from '../assets/images/journal_roastery_tray_1797259224652.jpg';
-import waterCeremonyImg from '../assets/images/journal_water_ceremony_1797259224771.jpg';
+import ethiopiaOriginsImg from '../assets/images/journal_ethiopia_origins_1797259222518.webp';
+import ethiopiaOriginsSmImg from '../assets/images/journal_ethiopia_origins_1797259222518_sm.webp';
+import cuppingTableImg from '../assets/images/journal_cupping_table_1797259224909.webp';
+import cuppingTableSmImg from '../assets/images/journal_cupping_table_1797259224909_sm.webp';
+import roasteryTrayImg from '../assets/images/journal_roastery_tray_1797259224652.webp';
+import roasteryTraySmImg from '../assets/images/journal_roastery_tray_1797259224652_sm.webp';
+import waterCeremonyImg from '../assets/images/journal_water_ceremony_1797259224771.webp';
+import waterCeremonySmImg from '../assets/images/journal_water_ceremony_1797259224771_sm.webp';
+import espressoGuideImg from '../assets/images/nokam_guide_espresso.webp';
+import pourOverGuideImg from '../assets/images/nokam_guide_pourover.webp';
+import philosophyPouroverImg from '../assets/images/nokam_philosophy_pourover.webp';
+import philosophyPouroverSmImg from '../assets/images/nokam_philosophy_pourover_sm.webp';
+import roastingSceneImg from '../assets/images/nokam_roasting_scene.webp';
 
 /** دسته‌بندی‌های قابل فیلتر بخش ژورنال NOKAM */
 export type JournalTopicCategory =
@@ -19,6 +28,7 @@ export interface JournalArticleAuthor {
 
 export interface JournalArticleFigure {
   imageSrc: string;
+  imageSrcSet?: string;
   imageAlt: string;
   caption: string;
 }
@@ -40,6 +50,7 @@ export interface JournalArticle {
   author: JournalArticleAuthor;
   featured: boolean;
   coverImageSrc: string;
+  coverImageSrcSet?: string;
   coverImageAlt: string;
   excerpt: string;
   leadParagraph: string;
@@ -82,6 +93,7 @@ export const JOURNAL_ARTICLES: readonly JournalArticle[] = [
     },
     featured: true,
     coverImageSrc: ethiopiaOriginsImg,
+    coverImageSrcSet: `${ethiopiaOriginsSmImg} 720w, ${ethiopiaOriginsImg} 1376w`,
     coverImageAlt:
       'Hand-picking ripe crimson coffee cherries beside raised wooden drying beds in misty Ethiopian highlands at dawn',
     excerpt:
@@ -99,6 +111,7 @@ export const JOURNAL_ARTICLES: readonly JournalArticle[] = [
         ],
         figure: {
           imageSrc: cuppingTableImg,
+          imageSrcSet: `${cuppingTableSmImg} 720w, ${cuppingTableImg} 1200w`,
           imageAlt:
             'White porcelain cupping bowls and wooden bean sample trays arranged across a sunlit honed travertine cupping table',
           caption:
@@ -129,6 +142,7 @@ export const JOURNAL_ARTICLES: readonly JournalArticle[] = [
     },
     featured: false,
     coverImageSrc: waterCeremonyImg,
+    coverImageSrcSet: `${waterCeremonySmImg} 720w, ${waterCeremonyImg} 1200w`,
     coverImageAlt:
       'Minimalist pale oak and travertine pour-over bar with glass dripper, stoneware cups, and morning window shadows',
     excerpt:
@@ -145,7 +159,7 @@ export const JOURNAL_ARTICLES: readonly JournalArticle[] = [
           'Aim for soft, lightly buffered water around 45 to 65 ppm total hardness and roughly 25 to 35 ppm alkalinity. Even a simple remineralized recipe turns a washed Kenyan or Ethiopian coffee from muted to crystalline within a single brew.',
         ],
         figure: {
-          imageSrc: '/src/assets/images/nokam_guide_pourover.webp',
+          imageSrc: pourOverGuideImg,
           imageAlt:
             'Gooseneck kettle pouring hot water slowly in concentric circles into a glass dripper on travertine stone',
           caption:
@@ -176,6 +190,7 @@ export const JOURNAL_ARTICLES: readonly JournalArticle[] = [
     },
     featured: false,
     coverImageSrc: roasteryTrayImg,
+    coverImageSrcSet: `${roasteryTraySmImg} 720w, ${roasteryTrayImg} 1200w`,
     coverImageAlt:
       'Freshly roasted whole coffee beans cooling in a brushed brass and cast iron drum roaster cooling tray in sunlit studio',
     excerpt:
@@ -192,7 +207,7 @@ export const JOURNAL_ARTICLES: readonly JournalArticle[] = [
           'We monitor Rate of Rise as a declining ribbon rather than chasing dramatic spikes. When heat falls smoothly into first crack, cell walls expand gently without scorching delicate surface oils.',
         ],
         figure: {
-          imageSrc: '/src/assets/images/nokam_roasting_scene.webp',
+          imageSrc: roastingSceneImg,
           imageAlt:
             'Artisan roaster inspecting whole roasted beans on a metal trier in natural studio light inside the NOKAM roastery',
           caption:
@@ -222,7 +237,8 @@ export const JOURNAL_ARTICLES: readonly JournalArticle[] = [
       role: 'Editorial Director',
     },
     featured: false,
-    coverImageSrc: '/src/assets/images/nokam_philosophy_pourover.webp',
+    coverImageSrc: philosophyPouroverImg,
+    coverImageSrcSet: `${philosophyPouroverSmImg} 720w, ${philosophyPouroverImg} 1200w`,
     coverImageAlt:
       'Handcrafted stoneware coffee carafe and ceramic cups resting in warm morning sunlight on raw travertine counter',
     excerpt:
@@ -240,6 +256,7 @@ export const JOURNAL_ARTICLES: readonly JournalArticle[] = [
         ],
         figure: {
           imageSrc: waterCeremonyImg,
+          imageSrcSet: `${waterCeremonySmImg} 720w, ${waterCeremonyImg} 1200w`,
           imageAlt:
             'Calm oak and limestone coffee tasting counter bathed in soft morning window light with handmade ceramic vessels',
           caption:
@@ -269,6 +286,7 @@ export const JOURNAL_ARTICLES: readonly JournalArticle[] = [
     },
     featured: false,
     coverImageSrc: cuppingTableImg,
+    coverImageSrcSet: `${cuppingTableSmImg} 720w, ${cuppingTableImg} 1200w`,
     coverImageAlt:
       'Curated cupping session comparing Costa Rican honey-processed and washed single-origin coffee samples on stone',
     excerpt:
@@ -285,7 +303,7 @@ export const JOURNAL_ARTICLES: readonly JournalArticle[] = [
           'In Yellow Honey lots like those featured in our NOKAM House Reserve, roughly half of the sticky mucilage stays intact after pulping, drying evenly under filtered valley light until parchment gleams pale amber.',
         ],
         figure: {
-          imageSrc: '/src/assets/images/nokam_guide_espresso.webp',
+          imageSrc: espressoGuideImg,
           imageAlt:
             'Syrupy honey-processed espresso extracting smoothly into a cream ceramic cup on travertine stone',
           caption:

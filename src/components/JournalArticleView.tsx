@@ -46,25 +46,31 @@ export function JournalArticleView({
           <nav className="nokam-pdp__breadcrumb" aria-label="Breadcrumb">
             <ol className="nokam-pdp__breadcrumb-list">
               <li className="nokam-pdp__breadcrumb-item">
-                <button
-                  type="button"
+                <a
+                  href="#journal"
                   className="nokam-pdp__breadcrumb-link"
-                  onClick={() => onBackToJournal('All Stories')}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onBackToJournal('All Stories');
+                  }}
                 >
                   Journal
-                </button>
+                </a>
               </li>
               <li className="nokam-pdp__breadcrumb-sep" aria-hidden="true">
                 /
               </li>
               <li className="nokam-pdp__breadcrumb-item">
-                <button
-                  type="button"
+                <a
+                  href="#journal"
                   className="nokam-pdp__breadcrumb-link"
-                  onClick={() => onBackToJournal(article.category)}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onBackToJournal(article.category);
+                  }}
                 >
                   {article.category}
-                </button>
+                </a>
               </li>
               <li className="nokam-pdp__breadcrumb-sep" aria-hidden="true">
                 /
@@ -114,6 +120,8 @@ export function JournalArticleView({
             {!imageErrors.cover ? (
               <img
                 src={article.coverImageSrc}
+                srcSet={article.coverImageSrcSet}
+                sizes="(max-width: 767px) 100vw, 1080px"
                 alt={article.coverImageAlt}
                 width={1400}
                 height={840}
@@ -163,6 +171,8 @@ export function JournalArticleView({
                       {!imageErrors[figKey] ? (
                         <img
                           src={section.figure.imageSrc}
+                          srcSet={section.figure.imageSrcSet}
+                          sizes="(max-width: 767px) 100vw, 680px"
                           alt={section.figure.imageAlt}
                           width={1080}
                           height={810}
@@ -196,14 +206,17 @@ export function JournalArticleView({
           })}
 
           <div className="nokam-article__footer-nav">
-            <button
-              type="button"
+            <a
+              href="#journal"
               className="nokam-article__back-btn"
-              onClick={() => onBackToJournal('All Stories')}
+              onClick={(event) => {
+                event.preventDefault();
+                onBackToJournal('All Stories');
+              }}
             >
               <ArrowLeft size={16} strokeWidth={1.6} aria-hidden="true" />
               <span>Back to The Journal</span>
-            </button>
+            </a>
           </div>
         </div>
 
@@ -219,30 +232,42 @@ export function JournalArticleView({
             >
               Related Stories
             </h2>
-            <button
-              type="button"
+            <a
+              href="#journal"
               className="nokam-pdp__related-all"
-              onClick={() => onBackToJournal('All Stories')}
+              onClick={(event) => {
+                event.preventDefault();
+                onBackToJournal('All Stories');
+              }}
             >
               View All Stories
-            </button>
+            </a>
           </div>
 
           <div className="nokam-article__related-grid">
             {relatedArticles.map((item) => {
               const relKey = `related-${item.id}`;
+              const itemHref = `#journal/${item.slug}`;
+              const handleSelectRelated = (
+                event: React.MouseEvent<HTMLAnchorElement>
+              ) => {
+                event.preventDefault();
+                onSelectArticle(item);
+              };
               return (
                 <article key={item.id} className="nokam-journal-card">
-                  <button
-                    type="button"
+                  <a
+                    href={itemHref}
                     className="nokam-journal-card__media-btn"
                     aria-label={`Read ${item.title}`}
-                    onClick={() => onSelectArticle(item)}
+                    onClick={handleSelectRelated}
                   >
                     <div className="nokam-journal-card__media">
                       {!imageErrors[relKey] ? (
                         <img
                           src={item.coverImageSrc}
+                          srcSet={item.coverImageSrcSet}
+                          sizes="(max-width: 767px) 100vw, 360px"
                           alt={item.coverImageAlt}
                           width={720}
                           height={540}
@@ -267,7 +292,7 @@ export function JournalArticleView({
                         </div>
                       )}
                     </div>
-                  </button>
+                  </a>
 
                   <div className="nokam-journal-card__body">
                     <p className="nokam-journal-card__meta">
@@ -276,21 +301,21 @@ export function JournalArticleView({
                       <span>{item.readTime}</span>
                     </p>
                     <h3 className="nokam-journal-card__title">
-                      <button
-                        type="button"
+                      <a
+                        href={itemHref}
                         className="nokam-journal-card__title-btn"
-                        onClick={() => onSelectArticle(item)}
+                        onClick={handleSelectRelated}
                       >
                         {item.title}
-                      </button>
+                      </a>
                     </h3>
                     <p className="nokam-journal-card__excerpt">
                       {item.excerpt}
                     </p>
-                    <button
-                      type="button"
+                    <a
+                      href={itemHref}
                       className="nokam-journal-card__read"
-                      onClick={() => onSelectArticle(item)}
+                      onClick={handleSelectRelated}
                     >
                       <span>Read Essay</span>
                       <ArrowRight
@@ -298,7 +323,7 @@ export function JournalArticleView({
                         strokeWidth={1.7}
                         aria-hidden="true"
                       />
-                    </button>
+                    </a>
                   </div>
                 </article>
               );

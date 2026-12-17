@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Coffee, Search, X } from 'lucide-react';
 import { searchShopProducts, type ShopProduct } from '../data/shopCoffees';
 import { ShopProductCard } from './ShopProductCard';
@@ -17,6 +17,7 @@ const SEARCH_SUGGESTIONS = [
 /** مشخصات ورودی لایه جستجوی سراسری NOKAM */
 interface SearchOverlayProps {
   isOpen: boolean;
+  returnFocusRef?: RefObject<HTMLElement | null>;
   onClose: () => void;
   onSelectProduct: (product: ShopProduct) => void;
   onAddToBag: (product: ShopProduct) => void;
@@ -29,6 +30,7 @@ interface SearchOverlayProps {
  */
 export function SearchOverlay({
   isOpen,
+  returnFocusRef,
   onClose,
   onSelectProduct,
   onAddToBag,
@@ -41,7 +43,10 @@ export function SearchOverlay({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const previousFocusedRef = useRef<HTMLElement | null>(null);
-  const restoreFocusOnCloseRef = useRef(true);
+  const hasBeenOpenedRef = useRef(isOpen);
+  const restoreFocusOnCloseRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const trimmedQuery = query.trim();
   const hasQuery = trimmedQuery.length > 0;
@@ -51,6 +56,7 @@ export function SearchOverlay({
   // هماهنگ‌سازی انیمیشن باز و بسته‌شدن پیش از حذف از DOM
   useEffect(() => {
     if (isOpen) {
+      hasBeenOpenedRef.current = true;
       restoreFocusOnCloseRef.current = true;
       setQuery('');
       setIsClosing(false);
@@ -88,10 +94,14 @@ export function SearchOverlay({
     }
 
     if (isOpen) {
-      previousFocusedRef.current =
-        document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null;
+      if (returnFocusRef?.current) {
+        previousFocusedRef.current = returnFocusRef.current;
+      } else if (
+        document.activeElement instanceof HTMLElement &&
+        document.activeElement !== document.body
+      ) {
+        previousFocusedRef.current = document.activeElement;
+      }
 
       const focusFrame = window.requestAnimationFrame(() => {
         inputRef.current?.focus({ preventScroll: true });
@@ -102,13 +112,14 @@ export function SearchOverlay({
 
       const handleKeyDown = (event: KeyboardEvent) => {
         if (event.key === 'Escape') {
-          onClose();
+          restoreFocusOnCloseRef.current = true;
+          onCloseRef.current();
           return;
         }
 
         if (event.key === 'Tab' && panelRef.current) {
           const focusable = panelRef.current.querySelectorAll<HTMLElement>(
-            'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
           );
           if (focusable.length === 0) {
             return;
@@ -133,15 +144,65 @@ export function SearchOverlay({
         window.removeEventListener('keydown', handleKeyDown);
       };
     }
-  }, [isOpen, shouldRender, onClose]);
+  }, [isOpen, shouldRender, returnFocusRef]);
 
-  // بازگرداندن فوکوس فقط هنگام بسته‌شدن معمولی بدون تغییر صفحه
+  // بازگرداندن فوکوس فقط پس از باز شدن واقعی لایه و بسته‌شدن معمولی بدون تغییر صفحه
   useEffect(() => {
-    if (!shouldRender && restoreFocusOnCloseRef.current) {
-      previousFocusedRef.current?.focus({ preventScroll: true });
-      previousFocusedRef.current = null;
+    if (shouldRender || isOpen) {
+      return;
     }
-  }, [shouldRender]);
+
+    if (!hasBeenOpenedRef.current) {
+      return;
+    }
+    hasBeenOpenedRef.current = false;
+
+    const shouldRestore = restoreFocusOnCloseRef.current;
+    restoreFocusOnCloseRef.current = false;
+    const savedTarget =
+      returnFocusRef?.current ?? previousFocusedRef.current;
+
+    if (returnFocusRef) {
+      returnFocusRef.current = null;
+    }
+    previousFocusedRef.current = null;
+
+    if (!shouldRestore) {
+      return;
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      const canFocus = (el: HTMLElement | null | undefined) =>
+        Boolean(
+          el &&
+            el.isConnected &&
+            !el.closest('[inert]') &&
+            el.getClientRects().length > 0
+        );
+
+      if (canFocus(savedTarget)) {
+        savedTarget?.focus({ preventScroll: true });
+        return;
+      }
+
+      const fallbackDesktopSearch = document.querySelector<HTMLElement>(
+        '.nokam-header .nokam-utilities button[aria-label="Search coffees"]'
+      );
+      if (canFocus(fallbackDesktopSearch)) {
+        fallbackDesktopSearch?.focus({ preventScroll: true });
+        return;
+      }
+
+      const fallbackMenuToggle = document.querySelector<HTMLElement>(
+        '.nokam-header .nokam-menu-toggle'
+      );
+      if (canFocus(fallbackMenuToggle)) {
+        fallbackMenuToggle?.focus({ preventScroll: true });
+      }
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, [shouldRender, isOpen, returnFocusRef]);
 
   if (!shouldRender) {
     return null;
@@ -323,13 +384,16 @@ export function SearchOverlay({
                   >
                     Clear Search
                   </button>
-                  <button
-                    type="button"
+                  <a
+                    href="#shop"
                     className="nokam-btn nokam-btn--secondary"
-                    onClick={handleExploreAllFromSearch}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      handleExploreAllFromSearch();
+                    }}
                   >
                     Browse All Coffee
-                  </button>
+                  </a>
                 </div>
               </div>
             )}

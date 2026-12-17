@@ -70,13 +70,16 @@ export function ShoppingBagPage({
           <nav className="nokam-pdp__breadcrumb" aria-label="Breadcrumb">
             <ol className="nokam-pdp__breadcrumb-list">
               <li className="nokam-pdp__breadcrumb-item">
-                <button
-                  type="button"
+                <a
+                  href="#shop"
                   className="nokam-pdp__breadcrumb-link"
-                  onClick={onContinueShopping}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onContinueShopping();
+                  }}
                 >
                   Shop
-                </button>
+                </a>
               </li>
               <li className="nokam-pdp__breadcrumb-sep" aria-hidden="true">
                 /
@@ -122,13 +125,16 @@ export function ShoppingBagPage({
               Explore our current small-batch filter, espresso, and specialty
               coffees roasted for clarity and balance.
             </p>
-            <button
-              type="button"
+            <a
+              href="#shop"
               className="nokam-btn nokam-btn--primary"
-              onClick={onContinueShopping}
+              onClick={(event) => {
+                event.preventDefault();
+                onContinueShopping();
+              }}
             >
               Continue Shopping
-            </button>
+            </a>
           </div>
         ) : (
           <div className="nokam-bag-page__layout">
@@ -149,11 +155,14 @@ export function ShoppingBagPage({
                   return (
                     <li key={itemKey} className="nokam-bag-row">
                       <div className="nokam-bag-row__product">
-                        <button
-                          type="button"
+                        <a
+                          href={`#shop/${product.slug}`}
                           className="nokam-bag-row__thumb-btn"
                           aria-label={`View details for ${product.name}`}
-                          onClick={() => onSelectProduct(product)}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            onSelectProduct(product);
+                          }}
                         >
                           {!hasImgError ? (
                             <img
@@ -185,20 +194,23 @@ export function ShoppingBagPage({
                               />
                             </div>
                           )}
-                        </button>
+                        </a>
 
                         <div className="nokam-bag-row__info">
                           <p className="nokam-bag-row__kicker">
                             {product.roastLevel} · {product.primaryCategory}
                           </p>
                           <h2 className="nokam-bag-row__title">
-                            <button
-                              type="button"
+                            <a
+                              href={`#shop/${product.slug}`}
                               className="nokam-bag-row__title-btn"
-                              onClick={() => onSelectProduct(product)}
+                              onClick={(event) => {
+                                event.preventDefault();
+                                onSelectProduct(product);
+                              }}
                             >
                               {product.name}
-                            </button>
+                            </a>
                           </h2>
                           <p className="nokam-bag-row__details">
                             <span>{weightOption.fullLabel}</span>
@@ -293,14 +305,17 @@ export function ShoppingBagPage({
               </ul>
 
               <div className="nokam-bag-page__list-footer">
-                <button
-                  type="button"
+                <a
+                  href="#shop"
                   className="nokam-bag-page__continue-link"
-                  onClick={onContinueShopping}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onContinueShopping();
+                  }}
                 >
                   <ArrowLeft size={15} strokeWidth={1.6} aria-hidden="true" />
                   <span>Continue Shopping</span>
-                </button>
+                </a>
 
                 <button
                   type="button"
@@ -374,13 +389,16 @@ export function ShoppingBagPage({
                 >
                   Continue to Checkout
                 </button>
-                <button
-                  type="button"
+                <a
+                  href="#shop"
                   className="nokam-btn nokam-btn--secondary nokam-bag-summary__continue"
-                  onClick={onContinueShopping}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onContinueShopping();
+                  }}
                 >
                   Continue Shopping
-                </button>
+                </a>
               </div>
             </aside>
           </div>

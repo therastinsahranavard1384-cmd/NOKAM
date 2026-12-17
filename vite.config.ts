@@ -1,54 +1,72 @@
 import react from '@vitejs/plugin-react';
-import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type HtmlTagDescriptor, type Plugin} from 'vite';
+
+const nokamHeroPreloadPlugin = (): Plugin => ({
+  name: 'nokam-hero-preload',
+  transformIndexHtml: {
+    order: 'post',
+    handler(_html, ctx) {
+      let desktopHref: string | null = null;
+      let mobileHref: string | null = null;
+
+      if (ctx.server) {
+        desktopHref = '/src/assets/images/nokam_hero_packaging.webp';
+        mobileHref = '/src/assets/images/nokam_hero_packaging_sm.webp';
+      } else if (ctx.bundle) {
+        for (const output of Object.values(ctx.bundle)) {
+          if (output.type !== 'asset' || !output.fileName.endsWith('.webp')) {
+            continue;
+          }
+          if (output.fileName.includes('nokam_hero_packaging_sm')) {
+            mobileHref = `/${output.fileName}`;
+          } else if (output.fileName.includes('nokam_hero_packaging')) {
+            desktopHref = `/${output.fileName}`;
+          }
+        }
+      }
+
+      const tags: HtmlTagDescriptor[] = [];
+      if (mobileHref) {
+        tags.push({
+          tag: 'link',
+          attrs: {
+            rel: 'preload',
+            as: 'image',
+            href: mobileHref,
+            type: 'image/webp',
+            media: '(max-width: 767px)',
+            fetchpriority: 'high',
+          },
+          injectTo: 'head',
+        });
+      }
+      if (desktopHref) {
+        tags.push({
+          tag: 'link',
+          attrs: {
+            rel: 'preload',
+            as: 'image',
+            href: desktopHref,
+            type: 'image/webp',
+            media: '(min-width: 768px)',
+            fetchpriority: 'high',
+          },
+          injectTo: 'head',
+        });
+      }
+
+      return tags;
+    },
+  },
+});
 
 export default defineConfig(({command, mode}) => {
   if (command === 'build' && mode === 'production') {
     process.env.NODE_ENV = 'production';
   }
   return {
-    plugins: [
-      react(),
-      // Copies unbundled production .webp files from src/assets/images/ into
-      // dist/src/assets/images/, excluding Hero assets already bundled/hashed into dist/assets/.
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
-          const distDir = path.resolve(import.meta.dirname, 'dist');
-          const srcImages = path.resolve(import.meta.dirname, 'src/assets/images');
-          const distImages = path.resolve(distDir, 'src/assets/images');
-          if (!fs.existsSync(distDir) || !fs.existsSync(srcImages)) {
-            return;
-          }
-          const bundledHeroImages = new Set([
-            'nokam_hero_packaging.webp',
-            'nokam_hero_packaging_sm.webp',
-          ]);
-          const entries = fs.readdirSync(srcImages, {withFileTypes: true});
-          const webpFiles = entries.filter(
-            (entry) =>
-              entry.isFile() &&
-              path.extname(entry.name).toLowerCase() === '.webp' &&
-              !bundledHeroImages.has(entry.name),
-          );
-          if (webpFiles.length === 0) {
-            return;
-          }
-          fs.mkdirSync(distImages, {recursive: true});
-          for (const file of webpFiles) {
-            fs.copyFileSync(
-              path.join(srcImages, file.name),
-              path.join(distImages, file.name),
-            );
-          }
-        },
-      },
-    ],
+    plugins: [react(), nokamHeroPreloadPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),

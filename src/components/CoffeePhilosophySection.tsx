@@ -79,10 +79,13 @@ export function CoffeePhilosophySection({
           </h2>
           <p className="nokam-philosophy__copy">{PHILOSOPHY_COPY.supportingText}</p>
           <div className="nokam-philosophy__actions">
-            <button
-              type="button"
+            <a
+              href="#our-story"
               className="nokam-btn nokam-btn--secondary nokam-philosophy__cta"
-              onClick={handleDiscoverClick}
+              onClick={(event) => {
+                event.preventDefault();
+                handleDiscoverClick();
+              }}
             >
               <span>{PHILOSOPHY_COPY.ctaLabel}</span>
               <ArrowRight
@@ -91,7 +94,7 @@ export function CoffeePhilosophySection({
                 className="nokam-philosophy__cta-icon"
                 aria-hidden="true"
               />
-            </button>
+            </a>
           </div>
         </div>
       </div>

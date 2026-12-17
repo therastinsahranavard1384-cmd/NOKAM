@@ -69,6 +69,10 @@ body {
   top: 1rem;
 }
 
+#main-content:focus {
+  outline: none;
+}
+
 /* ==========================================================================
    هدر سایت (Site Header)
    ========================================================================== */
@@ -243,6 +247,7 @@ body {
   border-radius: var(--nokam-radius-sm);
   background: transparent;
   color: var(--nokam-text);
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
   transition:
@@ -490,6 +495,7 @@ body {
   color: var(--nokam-text);
   font-family: inherit;
   font-size: 0.875rem;
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
   transition:
@@ -1786,6 +1792,7 @@ body {
   }
 
   .nokam-footer__link {
+    min-width: 44px;
     min-height: 44px;
     padding-block: 0.5rem;
   }
@@ -2237,6 +2244,8 @@ body {
   padding: 0;
   border: 0;
   background: transparent;
+  color: inherit;
+  text-decoration: none;
   cursor: pointer;
   text-align: left;
   touch-action: manipulation;
@@ -2297,6 +2306,9 @@ body {
 }
 
 .nokam-shop-card__title-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -2304,6 +2316,7 @@ body {
   letter-spacing: inherit;
   color: var(--nokam-text);
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
   transition: color 280ms var(--nokam-ease);
@@ -2421,6 +2434,7 @@ body {
   display: inline-flex;
   align-items: center;
   min-height: 36px;
+  min-width: 28px;
   padding: 0.25rem 0;
   border: 0;
   background: transparent;
@@ -2430,6 +2444,7 @@ body {
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
   transition: color var(--nokam-duration) var(--nokam-ease);
@@ -2705,30 +2720,36 @@ body {
 }
 
 .nokam-pdp__view-bag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
   padding: 0.25rem 0;
   border: 0;
-  border-bottom: 1px solid var(--nokam-border-strong);
   background: transparent;
   color: var(--nokam-text);
   font: inherit;
   font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  text-decoration-color: var(--nokam-border-strong);
   cursor: pointer;
   touch-action: manipulation;
   transition:
     color var(--nokam-duration) var(--nokam-ease),
-    border-color var(--nokam-duration) var(--nokam-ease);
+    text-decoration-color var(--nokam-duration) var(--nokam-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .nokam-pdp__view-bag:hover {
     color: var(--nokam-accent-hover);
-    border-color: var(--nokam-accent-hover);
+    text-decoration-color: var(--nokam-accent-hover);
   }
 }
 
 .nokam-pdp__view-bag:active {
   color: var(--nokam-accent-hover);
-  border-color: var(--nokam-accent-hover);
+  text-decoration-color: var(--nokam-accent-hover);
 }
 
 /* بخش محصولات مرتبط با تصویر ۳:۴ و چیدمان سه‌ستونه دسکتاپ */
@@ -2758,26 +2779,32 @@ body {
 }
 
 .nokam-pdp__related-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
   padding: 0.25rem 0;
   border: 0;
-  border-bottom: 1px solid var(--nokam-border-strong);
   background: transparent;
   color: var(--nokam-text);
   font-family: var(--nokam-font-sans);
   font-size: 0.875rem;
   font-weight: 500;
   letter-spacing: 0.03em;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+  text-decoration-color: var(--nokam-border-strong);
   cursor: pointer;
   touch-action: manipulation;
   transition:
     color var(--nokam-duration) var(--nokam-ease),
-    border-color var(--nokam-duration) var(--nokam-ease);
+    text-decoration-color var(--nokam-duration) var(--nokam-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .nokam-pdp__related-all:hover {
     color: var(--nokam-accent-hover);
-    border-color: var(--nokam-accent-hover);
+    text-decoration-color: var(--nokam-accent-hover);
   }
 }
 
@@ -2808,7 +2835,9 @@ body {
   padding: 0;
   border: 0;
   background: transparent;
+  color: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -3134,6 +3163,7 @@ body {
   border-radius: var(--nokam-radius-sm);
   background-color: var(--nokam-sand);
   overflow: hidden;
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
   transition: border-color var(--nokam-duration) var(--nokam-ease);
@@ -3178,12 +3208,16 @@ body {
 }
 
 .nokam-bag-row__title-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
   padding: 0;
   border: 0;
   background: transparent;
   font: inherit;
   color: var(--nokam-text);
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
   transition: color var(--nokam-duration) var(--nokam-ease);
@@ -3301,6 +3335,7 @@ body {
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--nokam-text);
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
   transition: color var(--nokam-duration) var(--nokam-ease);
@@ -3946,12 +3981,12 @@ body {
 
 .nokam-account__pw-toggle {
   position: absolute;
-  right: 4px;
+  right: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: var(--nokam-radius-sm);
   background: transparent;
@@ -3979,15 +4014,16 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  min-height: 36px;
+  min-height: 44px;
+  padding-block: 0.25rem;
   font-size: 0.875rem;
   color: var(--nokam-text);
   cursor: pointer;
 }
 
 .nokam-account__checkbox {
-  width: 17px;
-  height: 17px;
+  width: 24px;
+  height: 24px;
   margin: 0;
   accent-color: var(--nokam-text);
   cursor: pointer;
@@ -3995,26 +4031,32 @@ body {
 
 .nokam-account__forgot-link,
 .nokam-account__text-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
   padding: 0.25rem 0;
   border: 0;
-  border-bottom: 1px solid var(--nokam-border-strong);
   background: transparent;
   font-family: var(--nokam-font-sans);
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--nokam-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  text-decoration-color: var(--nokam-border-strong);
   cursor: pointer;
   touch-action: manipulation;
   transition:
     color var(--nokam-duration) var(--nokam-ease),
-    border-color var(--nokam-duration) var(--nokam-ease);
+    text-decoration-color var(--nokam-duration) var(--nokam-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .nokam-account__forgot-link:hover,
   .nokam-account__text-action:hover {
     color: var(--nokam-accent-hover);
-    border-color: var(--nokam-accent-hover);
+    text-decoration-color: var(--nokam-accent-hover);
   }
 }
 
@@ -4358,6 +4400,8 @@ body {
   padding: 0;
   border: 0;
   background: transparent;
+  color: inherit;
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -4417,6 +4461,9 @@ body {
 }
 
 .nokam-journal-featured__title-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -4424,6 +4471,7 @@ body {
   letter-spacing: inherit;
   color: var(--nokam-text);
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
   transition: color 280ms var(--nokam-ease);
@@ -4504,6 +4552,8 @@ body {
   padding: 0;
   border: 0;
   background: transparent;
+  color: inherit;
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -4564,6 +4614,9 @@ body {
 }
 
 .nokam-journal-card__title-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -4571,6 +4624,7 @@ body {
   letter-spacing: inherit;
   color: var(--nokam-text);
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
   transition: color 280ms var(--nokam-ease);
@@ -4611,6 +4665,7 @@ body {
   font-weight: 500;
   letter-spacing: 0.04em;
   color: var(--nokam-text);
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
   transition: color var(--nokam-duration) var(--nokam-ease);
@@ -4844,6 +4899,7 @@ body {
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--nokam-text);
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
   transition: color var(--nokam-duration) var(--nokam-ease);
@@ -5001,29 +5057,33 @@ body {
   min-height: 36px;
   padding: 0.15rem 0;
   border: 0;
-  border-bottom: 1px solid var(--nokam-border-strong);
   background: transparent;
   font-family: var(--nokam-font-sans);
   font-size: 0.8125rem;
   font-weight: 500;
   letter-spacing: 0.03em;
   color: var(--nokam-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+  text-decoration-color: var(--nokam-border-strong);
   cursor: pointer;
   touch-action: manipulation;
   transition:
     color var(--nokam-duration) var(--nokam-ease),
-    border-color var(--nokam-duration) var(--nokam-ease);
+    text-decoration-color var(--nokam-duration) var(--nokam-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .nokam-contact__channel-btn:hover {
     color: var(--nokam-accent-hover);
-    border-color: var(--nokam-accent-hover);
+    text-decoration-color: var(--nokam-accent-hover);
   }
 }
 
 .nokam-contact__channel-btn:active {
   color: var(--nokam-accent-hover);
+  text-decoration-color: var(--nokam-accent-hover);
 }
 
 .nokam-contact__preview-note {
@@ -5459,6 +5519,9 @@ body {
 }
 
 .nokam-story-hero__index-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
   padding: 0.25rem 0;
   border: 0;
   background: transparent;
@@ -5468,6 +5531,7 @@ body {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--nokam-muted);
+  text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
   transition: color var(--nokam-duration) var(--nokam-ease);
@@ -5763,6 +5827,44 @@ body {
 }
 
 /* ==========================================================================
+   جایگزین بارگذاری تنبل صفحات فرعی (Lazy Route Suspense Fallback)
+   ========================================================================== */
+
+.nokam-route-fallback {
+  min-height: 68svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: clamp(3rem, 6vw, 5rem);
+  background-color: var(--nokam-bg);
+}
+
+.nokam-route-fallback__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.875rem;
+  text-align: center;
+}
+
+.nokam-route-fallback__rule {
+  width: 36px;
+  height: 1px;
+  background-color: var(--nokam-accent);
+  opacity: 0.75;
+}
+
+.nokam-route-fallback__label {
+  margin: 0;
+  font-family: var(--nokam-font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--nokam-muted);
+}
+
+/* ==========================================================================
    نوار اعلان پیش‌نمایش فاز اول (فقط هنگام تعامل کاربر نمایش داده می‌شود)
    ========================================================================== */
 
@@ -5845,6 +5947,43 @@ body {
   color: var(--nokam-text);
   transform: scale(0.95);
   transition-duration: 110ms;
+}
+
+/* ارتقای ابعاد لمسی کنترل‌های تعاملی در موبایل به حداقل ۴۴×۴۴ پیکسل (WCAG 2.2 AA) */
+@media (max-width: 767px) {
+  .nokam-pdp__breadcrumb-link {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 0.25rem;
+  }
+
+  .nokam-pdp__view-bag,
+  .nokam-pdp__related-all,
+  .nokam-shop-card__title-btn,
+  .nokam-journal-featured__title-btn,
+  .nokam-journal-card__title-btn,
+  .nokam-journal-card__read,
+  .nokam-contact__channel-btn,
+  .nokam-account__forgot-link,
+  .nokam-account__text-action,
+  .nokam-bag-row__title-btn,
+  .nokam-story-hero__index-link,
+  .nokam-search__suggestion-btn {
+    min-height: 44px;
+  }
+
+  .nokam-pdp__view-bag {
+    min-width: 44px;
+  }
+
+  .nokam-qty-stepper--compact {
+    min-height: 44px;
+  }
+
+  .nokam-qty-stepper--compact .nokam-qty-stepper__btn {
+    width: 44px;
+    min-height: 44px;
+  }
 }
 
 /* ==========================================================================

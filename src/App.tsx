@@ -1,17 +1,12 @@
-import { useEffect, useState } from 'react';
-import { AccountPage } from './components/AccountPage';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { CoffeeGuideSection } from './components/CoffeeGuideSection';
 import { CoffeePhilosophySection } from './components/CoffeePhilosophySection';
-import { ContactPage } from './components/ContactPage';
 import { FeaturedCoffeesSection } from './components/FeaturedCoffeesSection';
 import { HeroSection } from './components/HeroSection';
-import { JournalPage } from './components/JournalPage';
-import { OurStoryPage } from './components/OurStoryPage';
 import { PhaseNotice } from './components/PhaseNotice';
 import { RoastingProcessSection } from './components/RoastingProcessSection';
+import { RouteFallback } from './components/RouteFallback';
 import { SearchOverlay } from './components/SearchOverlay';
-import { ShopPage } from './components/ShopPage';
-import { ShoppingBagPage } from './components/ShoppingBagPage';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader, type PreviewNoticePayload } from './components/SiteHeader';
 import {
@@ -28,7 +23,7 @@ import {
   type RegisterFormValues,
   type SignInFormValues,
 } from './data/demoAccount';
-import { JOURNAL_ARTICLES } from './data/journalArticles';
+import { JOURNAL_ROUTE_META } from './data/journalRoutes';
 import type { NavItem } from './data/navigation';
 import {
   getBagItemKey,
@@ -38,6 +33,27 @@ import {
   type CoffeeWeightOption,
   type ShopProduct,
 } from './data/shopCoffees';
+
+const ShopPage = lazy(() =>
+  import('./components/ShopPage').then((m) => ({ default: m.ShopPage }))
+);
+const JournalPage = lazy(() =>
+  import('./components/JournalPage').then((m) => ({ default: m.JournalPage }))
+);
+const AccountPage = lazy(() =>
+  import('./components/AccountPage').then((m) => ({ default: m.AccountPage }))
+);
+const OurStoryPage = lazy(() =>
+  import('./components/OurStoryPage').then((m) => ({ default: m.OurStoryPage }))
+);
+const ContactPage = lazy(() =>
+  import('./components/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+const ShoppingBagPage = lazy(() =>
+  import('./components/ShoppingBagPage').then((m) => ({
+    default: m.ShoppingBagPage,
+  }))
+);
 
 type ActiveView =
   | 'home'
@@ -57,90 +73,171 @@ const HOME_SECTION_HASH_MAP: Record<string, string> = {
   '#roasting-process': 'roasting-process',
 };
 
+/** رمزگشایی ایمن بخش اسلاگ URL بدون کرش‌کردن در برابر کاراکترهای نامعتبر درصددار */
+function safeDecodeHashSegment(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw).trim();
+  } catch {
+    return null;
+  }
+}
+
+/** نرمال‌سازی اسلاگ استخراج‌شده (حذف کوئری احتمالی و اسلش پایانی) */
+function normalizeSlugSegment(raw: string): string | null {
+  const decoded = safeDecodeHashSegment(raw);
+  if (!decoded) {
+    return null;
+  }
+  const cleaned = decoded.split('?')[0].replace(/\/+$/, '').trim();
+  return cleaned ? cleaned.toLowerCase() : null;
+}
+
 /** استخراج وضعیت صفحه (اصلی، بخش داخلی خانه، فروشگاه، جزئیات محصول، داستان ما، ژورنال، مقاله، سبد خرید، حساب یا تماس) از هش URL */
 function parseLocationHash(hash: string): {
   view: ActiveView;
   productId: string | null;
   articleId: string | null;
   homeSectionId: string | null;
+  fallbackNotice: PreviewNoticePayload | null;
 } {
-  if (hash === '#our-story') {
+  const trimmedHash = hash.trim();
+  const normalizedHash = trimmedHash.toLowerCase();
+
+  if (
+    !trimmedHash ||
+    normalizedHash === '#' ||
+    normalizedHash === '#top' ||
+    normalizedHash === '#main-content'
+  ) {
+    return {
+      view: 'home',
+      productId: null,
+      articleId: null,
+      homeSectionId: null,
+      fallbackNotice: null,
+    };
+  }
+
+  if (normalizedHash === '#our-story') {
     return {
       view: 'our-story',
       productId: null,
       articleId: null,
       homeSectionId: null,
+      fallbackNotice: null,
     };
   }
 
-  if (hash === '#contact') {
+  if (normalizedHash === '#contact') {
     return {
       view: 'contact',
       productId: null,
       articleId: null,
       homeSectionId: null,
+      fallbackNotice: null,
     };
   }
 
-  if (hash === '#account') {
+  if (normalizedHash === '#account') {
     return {
       view: 'account',
       productId: null,
       articleId: null,
       homeSectionId: null,
+      fallbackNotice: null,
     };
   }
 
-  if (hash === '#bag') {
+  if (normalizedHash === '#bag') {
     return {
       view: 'bag',
       productId: null,
       articleId: null,
       homeSectionId: null,
+      fallbackNotice: null,
     };
   }
 
-  if (hash === '#journal') {
+  if (normalizedHash === '#journal' || normalizedHash === '#journal/') {
     return {
       view: 'journal',
       productId: null,
       articleId: null,
       homeSectionId: null,
+      fallbackNotice: null,
     };
   }
 
-  if (hash.startsWith('#journal/')) {
-    const slug = decodeURIComponent(hash.slice('#journal/'.length)).trim();
-    const matched = JOURNAL_ARTICLES.find(
-      (article) => article.slug === slug || article.id === slug
-    );
+  if (normalizedHash.startsWith('#journal/')) {
+    const rawSlug = trimmedHash.slice('#journal/'.length);
+    const slug = normalizeSlugSegment(rawSlug);
+    const matched = slug
+      ? JOURNAL_ROUTE_META.find(
+          (article) =>
+            article.slug.toLowerCase() === slug ||
+            article.id.toLowerCase() === slug
+        )
+      : undefined;
+
     return {
       view: 'journal',
       productId: null,
       articleId: matched ? matched.id : null,
       homeSectionId: null,
+      fallbackNotice: matched
+        ? null
+        : {
+            title: 'Article Not Found',
+            message:
+              'The requested journal link was invalid or unavailable. Showing The Journal instead.',
+          },
     };
   }
 
-  if (hash === '#shop') {
+  if (normalizedHash === '#shop' || normalizedHash === '#shop/') {
     return {
       view: 'shop',
       productId: null,
       articleId: null,
       homeSectionId: null,
+      fallbackNotice: null,
     };
   }
 
-  if (hash.startsWith('#shop/')) {
-    const slug = decodeURIComponent(hash.slice('#shop/'.length)).trim();
-    const matched = SHOP_PRODUCTS.find(
-      (product) => product.slug === slug || product.id === slug
-    );
+  if (normalizedHash.startsWith('#shop/')) {
+    const rawSlug = trimmedHash.slice('#shop/'.length);
+    const slug = normalizeSlugSegment(rawSlug);
+    const matched = slug
+      ? SHOP_PRODUCTS.find(
+          (product) =>
+            product.slug.toLowerCase() === slug ||
+            product.id.toLowerCase() === slug
+        )
+      : undefined;
+
     return {
       view: 'shop',
       productId: matched ? matched.id : null,
       articleId: null,
       homeSectionId: null,
+      fallbackNotice: matched
+        ? null
+        : {
+            title: 'Coffee Not Found',
+            message:
+              'The requested product link was invalid or unavailable. Showing our full coffee collection instead.',
+          },
+    };
+  }
+
+  const matchedHomeSection = HOME_SECTION_HASH_MAP[normalizedHash] ?? null;
+  if (matchedHomeSection) {
+    return {
+      view: 'home',
+      productId: null,
+      articleId: null,
+      homeSectionId: matchedHomeSection,
+      fallbackNotice: null,
     };
   }
 
@@ -148,7 +245,12 @@ function parseLocationHash(hash: string): {
     view: 'home',
     productId: null,
     articleId: null,
-    homeSectionId: HOME_SECTION_HASH_MAP[hash] ?? null,
+    homeSectionId: null,
+    fallbackNotice: {
+      title: 'Page Not Found',
+      message:
+        'That link could not be matched to a page. Returned to the NOKAM home page.',
+    },
   };
 }
 
@@ -235,22 +337,30 @@ export default function App() {
       ) ?? null
     : null;
 
-  // پیام اطلاع‌رسانی موقت هنگام کلیک روی مسیرهای آینده (Contact)
-  const [notice, setNotice] = useState<PreviewNoticePayload | null>(null);
+  // پیام اطلاع‌رسانی موقت برای اعلان مسیرهای پیش‌نمایش یا بازگشت ایمن از مسیر نامعتبر
+  const [notice, setNotice] = useState<PreviewNoticePayload | null>(
+    () => initialLocation.fallbackNotice
+  );
   // نگهداری وضعیت کشوی موبایل و لایه جستجو در ریشه برای حبس دسترسی فوکوس
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchTriggerRef = useRef<HTMLElement | null>(null);
 
   const bagItemCount = bagItems.reduce((sum, item) => sum + item.quantity, 0);
 
   // همگام‌سازی مسیر و بخش‌های صفحه اصلی با دکمه‌های Back/Forward مرورگر
   useEffect(() => {
     const handleHashNavigation = () => {
+      if (window.location.hash.trim().toLowerCase() === '#main-content') {
+        return;
+      }
+
       const parsed = parseLocationHash(window.location.hash);
       setActiveView(parsed.view);
       setSelectedProductId(parsed.productId);
       setSelectedArticleId(parsed.articleId);
       setPendingHomeSectionId(parsed.homeSectionId);
+      setNotice(parsed.fallbackNotice);
 
       if (parsed.view === 'home' && !parsed.homeSectionId) {
         const prefersReducedMotion = window.matchMedia(
@@ -271,35 +381,71 @@ export default function App() {
     };
   }, []);
 
-  // همگام‌سازی عنوان تب مرورگر با مسیر فعال برای شفافیت ناوبری و دسترسی‌پذیری
+  // همگام‌سازی عنوان تب مرورگر، توضیحات متا و تگ‌های اشتراک‌گذاری با مسیر فعال
   useEffect(() => {
     let nextTitle = 'NOKAM Coffee Roasters — Specialty Coffee';
+    let nextDescription =
+      'NOKAM Coffee Roasters is a specialty coffee brand concept dedicated to thoughtfully selected coffee, careful roasting, and the everyday brewing ritual.';
 
     if (activeView === 'shop') {
       const product = selectedProductId
         ? SHOP_PRODUCTS.find((item) => item.id === selectedProductId)
         : null;
-      nextTitle = product
-        ? `${product.name} — NOKAM Coffee Roasters`
-        : 'Shop — NOKAM Coffee Roasters';
+      if (product) {
+        nextTitle = `${product.name} — NOKAM Coffee Roasters`;
+        nextDescription = `${product.name} (${product.roastLevel}) from ${product.origin}. Notes of ${product.tastingNotes.join(', ')}. ${product.shortDescription}`;
+      } else {
+        nextTitle = 'Shop — NOKAM Coffee Roasters';
+        nextDescription =
+          'Browse small-batch espresso, filter, and single-origin coffees from NOKAM Coffee Roasters, roasted for sweetness, clarity, and balanced extraction.';
+      }
     } else if (activeView === 'journal') {
       const article = selectedArticleId
-        ? JOURNAL_ARTICLES.find((item) => item.id === selectedArticleId)
+        ? JOURNAL_ROUTE_META.find((item) => item.id === selectedArticleId)
         : null;
-      nextTitle = article
-        ? `${article.title} — NOKAM Journal`
-        : 'The Journal — NOKAM Coffee Roasters';
+      if (article) {
+        nextTitle = `${article.title} — NOKAM Journal`;
+        nextDescription = article.description;
+      } else {
+        nextTitle = 'The Journal — NOKAM Coffee Roasters';
+        nextDescription =
+          'Read editorial essays, water chemistry studies, harvest field notes, and quiet brewing guides from NOKAM Coffee Roasters.';
+      }
     } else if (activeView === 'our-story') {
       nextTitle = 'Our Story — NOKAM Coffee Roasters';
+      nextDescription =
+        'Discover the roasting philosophy, green coffee sourcing discipline, and quiet craft behind the NOKAM Coffee Roasters specialty coffee concept.';
     } else if (activeView === 'bag') {
       nextTitle = 'Shopping Bag — NOKAM Coffee Roasters';
+      nextDescription =
+        'Review your selected small-batch coffees, adjust bag weights and quantities, and preview your order summary at NOKAM Coffee Roasters.';
     } else if (activeView === 'account') {
       nextTitle = 'Account — NOKAM Coffee Roasters';
+      nextDescription =
+        'Manage your simulated NOKAM Coffee Roasters member profile, preferred roast level, brewing method, and saved cup preferences in your browser.';
     } else if (activeView === 'contact') {
       nextTitle = 'Contact — NOKAM Coffee Roasters';
-    }
+      nextDescription =
+        'Reach out with order inquiries, wholesale coffee questions, or brewing guidance, and explore common roasting FAQs at NOKAM Coffee Roasters.';
+      }
 
     document.title = nextTitle;
+
+    const updateMetaTag = (
+      selector: string,
+      value: string
+    ) => {
+      const tag = document.querySelector<HTMLMetaElement>(selector);
+      if (tag) {
+        tag.setAttribute('content', value);
+      }
+    };
+
+    updateMetaTag('meta[name="description"]', nextDescription);
+    updateMetaTag('meta[property="og:title"]', nextTitle);
+    updateMetaTag('meta[property="og:description"]', nextDescription);
+    updateMetaTag('meta[name="twitter:title"]', nextTitle);
+    updateMetaTag('meta[name="twitter:description"]', nextDescription);
   }, [activeView, selectedProductId, selectedArticleId]);
 
   // همگام‌سازی سبد خرید با localStorage برای حفظ اقلام حین جابه‌جایی یا رفرش
@@ -386,7 +532,7 @@ export default function App() {
 
   const syncJournalHash = (articleId: string | null) => {
     const article = articleId
-      ? JOURNAL_ARTICLES.find((item) => item.id === articleId)
+      ? JOURNAL_ROUTE_META.find((item) => item.id === articleId)
       : null;
     const nextHash = article ? `#journal/${article.slug}` : '#journal';
     if (window.location.hash !== nextHash) {
@@ -700,6 +846,10 @@ export default function App() {
   };
 
   const openSearchOverlay = () => {
+    searchTriggerRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     setIsMobileMenuOpen(false);
     setNotice(null);
     setIsSearchOpen(true);
@@ -754,51 +904,8 @@ export default function App() {
       />
 
       {/* غیرفعال‌سازی موقت بخش اصلی هنگام باز بودن منوی موبایل یا جستجو برای حبس فوکوس */}
-      <main id="main-content" inert={isOverlayOpen || undefined}>
-        {activeView === 'shop' ? (
-          <ShopPage
-            selectedProductId={selectedProductId}
-            bagItemCount={bagItemCount}
-            onSelectProductId={handleSelectProductId}
-            onAddToBag={handleAddToBag}
-            onOpenBag={openBagPage}
-          />
-        ) : activeView === 'journal' ? (
-          <JournalPage
-            selectedArticleId={selectedArticleId}
-            onSelectArticleId={handleSelectArticleId}
-          />
-        ) : activeView === 'bag' ? (
-          <ShoppingBagPage
-            items={bagItems}
-            onUpdateQuantity={handleUpdateBagQuantity}
-            onRemoveItem={handleRemoveBagItem}
-            onClearBag={handleClearBag}
-            onContinueShopping={() => openShopPage(null)}
-            onSelectProduct={(product) => openShopPage(product.id)}
-          />
-        ) : activeView === 'account' ? (
-          <AccountPage
-            currentAccount={currentAccount}
-            currentSession={activeSession}
-            bagItems={bagItems}
-            onSignIn={handleDemoSignIn}
-            onRegister={handleDemoRegister}
-            onSignOut={handleDemoSignOut}
-            onUpdateProfile={handleUpdateAccountProfile}
-            onGoHome={() => navigateToHomeSection(null)}
-            onExploreShop={() => openShopPage(null)}
-            onOpenBag={openBagPage}
-          />
-        ) : activeView === 'our-story' ? (
-          <OurStoryPage
-            onGoHome={() => navigateToHomeSection(null)}
-            onOpenShop={() => openShopPage(null)}
-            onOpenJournal={() => openJournalPage(null)}
-          />
-        ) : activeView === 'contact' ? (
-          <ContactPage onGoHome={() => navigateToHomeSection(null)} />
-        ) : (
+      <main id="main-content" tabIndex={-1} inert={isOverlayOpen || undefined}>
+        {activeView === 'home' ? (
           <>
             <HeroSection onTriggerPreviewNotice={setNotice} />
             <FeaturedCoffeesSection onOpenShop={() => openShopPage(null)} />
@@ -806,6 +913,75 @@ export default function App() {
             <CoffeeGuideSection />
             <RoastingProcessSection />
           </>
+        ) : (
+          <Suspense
+            fallback={
+              <RouteFallback
+                label={
+                  activeView === 'shop'
+                    ? selectedProductId
+                      ? 'Loading coffee details'
+                      : 'Loading shop'
+                    : activeView === 'journal'
+                      ? selectedArticleId
+                        ? 'Loading article'
+                        : 'Loading The Journal'
+                      : activeView === 'our-story'
+                        ? 'Loading Our Story'
+                        : activeView === 'contact'
+                          ? 'Loading Contact'
+                          : activeView === 'account'
+                            ? 'Loading Account'
+                            : 'Loading Shopping Bag'
+                }
+              />
+            }
+          >
+            {activeView === 'shop' ? (
+              <ShopPage
+                selectedProductId={selectedProductId}
+                bagItemCount={bagItemCount}
+                onSelectProductId={handleSelectProductId}
+                onAddToBag={handleAddToBag}
+                onOpenBag={openBagPage}
+              />
+            ) : activeView === 'journal' ? (
+              <JournalPage
+                selectedArticleId={selectedArticleId}
+                onSelectArticleId={handleSelectArticleId}
+              />
+            ) : activeView === 'bag' ? (
+              <ShoppingBagPage
+                items={bagItems}
+                onUpdateQuantity={handleUpdateBagQuantity}
+                onRemoveItem={handleRemoveBagItem}
+                onClearBag={handleClearBag}
+                onContinueShopping={() => openShopPage(null)}
+                onSelectProduct={(product) => openShopPage(product.id)}
+              />
+            ) : activeView === 'account' ? (
+              <AccountPage
+                currentAccount={currentAccount}
+                currentSession={activeSession}
+                bagItems={bagItems}
+                onSignIn={handleDemoSignIn}
+                onRegister={handleDemoRegister}
+                onSignOut={handleDemoSignOut}
+                onUpdateProfile={handleUpdateAccountProfile}
+                onGoHome={() => navigateToHomeSection(null)}
+                onExploreShop={() => openShopPage(null)}
+                onOpenBag={openBagPage}
+              />
+            ) : activeView === 'our-story' ? (
+              <OurStoryPage
+                onGoHome={() => navigateToHomeSection(null)}
+                onOpenShop={() => openShopPage(null)}
+                onOpenJournal={() => openJournalPage(null)}
+              />
+            ) : (
+              <ContactPage onGoHome={() => navigateToHomeSection(null)} />
+            )}
+          </Suspense>
         )}
       </main>
 
@@ -817,6 +993,7 @@ export default function App() {
       />
       <SearchOverlay
         isOpen={isSearchOpen}
+        returnFocusRef={searchTriggerRef}
         onClose={() => setIsSearchOpen(false)}
         onSelectProduct={(product) => {
           setIsSearchOpen(false);

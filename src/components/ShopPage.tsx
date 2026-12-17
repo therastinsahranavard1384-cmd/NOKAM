@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import {
   SHOP_CATEGORIES,
   SHOP_HEADER_COPY,
@@ -9,8 +9,12 @@ import {
   type ShopProduct,
   type ShopSortOption,
 } from '../data/shopCoffees';
-import { ProductDetailView } from './ProductDetailView';
+import { RouteFallback } from './RouteFallback';
 import { ShopProductCard } from './ShopProductCard';
+
+const ProductDetailView = lazy(() =>
+  import('./ProductDetailView').then((m) => ({ default: m.ProductDetailView }))
+);
 
 /** مشخصات ورودی صفحه فروشگاه */
 interface ShopPageProps {
@@ -96,16 +100,18 @@ export function ShopPage({
 
   if (selectedProduct) {
     return (
-      <ProductDetailView
-        product={selectedProduct}
-        bagItemCount={bagItemCount}
-        onBackToShop={handleBackToShop}
-        onSelectProduct={handleOpenProduct}
-        onAddToBag={(product, quantity, weightOption) =>
-          onAddToBag(product, quantity, weightOption)
-        }
-        onOpenBag={onOpenBag}
-      />
+      <Suspense fallback={<RouteFallback label="Loading coffee details" />}>
+        <ProductDetailView
+          product={selectedProduct}
+          bagItemCount={bagItemCount}
+          onBackToShop={handleBackToShop}
+          onSelectProduct={handleOpenProduct}
+          onAddToBag={(product, quantity, weightOption) =>
+            onAddToBag(product, quantity, weightOption)
+          }
+          onOpenBag={onOpenBag}
+        />
+      </Suspense>
     );
   }
 

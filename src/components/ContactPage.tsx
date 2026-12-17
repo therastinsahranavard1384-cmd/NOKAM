@@ -143,13 +143,16 @@ export function ContactPage({ onGoHome }: ContactPageProps) {
           <nav className="nokam-pdp__breadcrumb" aria-label="Breadcrumb">
             <ol className="nokam-pdp__breadcrumb-list">
               <li className="nokam-pdp__breadcrumb-item">
-                <button
-                  type="button"
+                <a
+                  href="#top"
                   className="nokam-pdp__breadcrumb-link"
-                  onClick={onGoHome}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onGoHome();
+                  }}
                 >
                   Home
-                </button>
+                </a>
               </li>
               <li className="nokam-pdp__breadcrumb-sep" aria-hidden="true">
                 /

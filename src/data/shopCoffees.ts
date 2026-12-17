@@ -1,4 +1,9 @@
 import houseReserveImage from '../assets/images/nokam_hero_packaging.webp';
+import espressoGuideImage from '../assets/images/nokam_guide_espresso.webp';
+import pourOverGuideImage from '../assets/images/nokam_guide_pourover.webp';
+import no01LightImage from '../assets/images/nokam_no_01_light.webp';
+import no02MediumImage from '../assets/images/nokam_no_02_medium.webp';
+import no03DarkImage from '../assets/images/nokam_no_03_dark.webp';
 
 /** دسته‌بندی‌های فیلتر فروشگاه NOKAM */
 export type ShopCategory = 'All Coffee' | 'Espresso' | 'Filter' | 'Specialty';
@@ -103,7 +108,7 @@ export const SHOP_PRODUCTS: readonly ShopProduct[] = [
     ],
     brewRecommendation: 'Pour-Over · AeroPress',
     featuredRank: 1,
-    imageSrc: '/src/assets/images/nokam_no_01_light.webp',
+    imageSrc: no01LightImage,
     imageAlt:
       'Minimalist matte ivory NOKAM No.01 Light Roast coffee pouch resting on travertine stone beside roasted beans in warm sunlight',
   },
@@ -129,7 +134,7 @@ export const SHOP_PRODUCTS: readonly ShopProduct[] = [
     ],
     brewRecommendation: 'Pour-Over · Espresso · French Press',
     featuredRank: 2,
-    imageSrc: '/src/assets/images/nokam_no_02_medium.webp',
+    imageSrc: no02MediumImage,
     imageAlt:
       'Minimalist matte sand-kraft NOKAM No.02 Medium Roast coffee pouch standing on travertine stone beside roasted beans in warm sunlight',
   },
@@ -155,7 +160,7 @@ export const SHOP_PRODUCTS: readonly ShopProduct[] = [
     ],
     brewRecommendation: 'Espresso · Moka Pot · Milk Drinks',
     featuredRank: 3,
-    imageSrc: '/src/assets/images/nokam_no_03_dark.webp',
+    imageSrc: no03DarkImage,
     imageAlt:
       'Minimalist matte charcoal-espresso NOKAM No.03 Dark Roast coffee pouch standing on travertine stone beside roasted beans in warm sunlight',
   },
@@ -206,7 +211,7 @@ export const SHOP_PRODUCTS: readonly ShopProduct[] = [
     ],
     brewRecommendation: 'Espresso · Ristretto · Flat White',
     featuredRank: 5,
-    imageSrc: '/src/assets/images/nokam_guide_espresso.webp',
+    imageSrc: espressoGuideImage,
     imageAlt:
       'Golden espresso extracting from a matte black bottomless portafilter into a speckled cream ceramic cup on travertine stone',
   },
@@ -231,7 +236,7 @@ export const SHOP_PRODUCTS: readonly ShopProduct[] = [
     ],
     brewRecommendation: 'V60 · Kalita Wave · Immersion',
     featuredRank: 6,
-    imageSrc: '/src/assets/images/nokam_guide_pourover.webp',
+    imageSrc: pourOverGuideImage,
     imageAlt:
       'Gooseneck kettle pouring hot water slowly into a glass pour-over dripper on a travertine counter in soft natural daylight',
   },

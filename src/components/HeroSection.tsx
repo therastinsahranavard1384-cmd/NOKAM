@@ -302,7 +302,7 @@ export function HeroSection({ onTriggerPreviewNotice }: HeroSectionProps) {
                     width={896}
                     height={1200}
                     className="nokam-hero__image"
-                    referrerPolicy="no-referrer"
+                    loading="eager"
                     fetchPriority="high"
                     onError={() => setImageError(true)}
                   />

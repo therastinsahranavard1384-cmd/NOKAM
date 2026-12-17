@@ -97,13 +97,16 @@ export function ProductDetailView({
           <nav className="nokam-pdp__breadcrumb" aria-label="Breadcrumb">
             <ol className="nokam-pdp__breadcrumb-list">
               <li className="nokam-pdp__breadcrumb-item">
-                <button
-                  type="button"
+                <a
+                  href="#shop"
                   className="nokam-pdp__breadcrumb-link"
-                  onClick={() => onBackToShop('All Coffee')}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onBackToShop('All Coffee');
+                  }}
                 >
                   Shop
-                </button>
+                </a>
               </li>
               <li
                 className="nokam-pdp__breadcrumb-sep"
@@ -112,13 +115,16 @@ export function ProductDetailView({
                 /
               </li>
               <li className="nokam-pdp__breadcrumb-item">
-                <button
-                  type="button"
+                <a
+                  href="#shop"
                   className="nokam-pdp__breadcrumb-link"
-                  onClick={() => onBackToShop(product.primaryCategory)}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onBackToShop(product.primaryCategory);
+                  }}
                 >
                   {product.primaryCategory}
-                </button>
+                </a>
               </li>
               <li
                 className="nokam-pdp__breadcrumb-sep"
@@ -320,13 +326,16 @@ export function ProductDetailView({
                   {bagItemCount}{' '}
                   {bagItemCount === 1 ? 'item' : 'items'} in your bag.
                 </span>
-                <button
-                  type="button"
+                <a
+                  href="#bag"
                   className="nokam-pdp__view-bag"
-                  onClick={onOpenBag}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onOpenBag();
+                  }}
                 >
                   View Bag
-                </button>
+                </a>
               </div>
             )}
           </div>
@@ -336,13 +345,16 @@ export function ProductDetailView({
         <div className="nokam-pdp__related">
           <div className="nokam-pdp__related-header">
             <h2 className="nokam-pdp__related-heading">Related Coffees</h2>
-            <button
-              type="button"
+            <a
+              href="#shop"
               className="nokam-pdp__related-all"
-              onClick={() => onBackToShop('All Coffee')}
+              onClick={(event) => {
+                event.preventDefault();
+                onBackToShop('All Coffee');
+              }}
             >
               View All Coffee
-            </button>
+            </a>
           </div>
 
           <div className="nokam-pdp__related-grid">
@@ -351,11 +363,14 @@ export function ProductDetailView({
                 relatedImageErrors[related.id]
               );
               return (
-                <button
+                <a
                   key={related.id}
-                  type="button"
+                  href={`#shop/${related.slug}`}
                   className="nokam-pdp__related-card"
-                  onClick={() => onSelectProduct(related)}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onSelectProduct(related);
+                  }}
                 >
                   <div className="nokam-pdp__related-media">
                     {!hasRelatedImgError ? (
@@ -408,7 +423,7 @@ export function ProductDetailView({
                       </span>
                     </span>
                   </div>
-                </button>
+                </a>
               );
             })}
           </div>

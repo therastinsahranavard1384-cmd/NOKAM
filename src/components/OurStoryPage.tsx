@@ -55,6 +55,8 @@ export function OurStoryPage({
         {!imageErrors[asset.id] ? (
           <img
             src={asset.src}
+            srcSet={asset.srcSet}
+            sizes={asset.sizes}
             alt={asset.alt}
             width={asset.width}
             height={asset.height}
@@ -93,13 +95,16 @@ export function OurStoryPage({
         {/* مسیر بازگشت ادیتوریال */}
         <div className="nokam-pdp__topbar">
           <nav className="nokam-pdp__breadcrumb" aria-label="Breadcrumb">
-            <button
-              type="button"
+            <a
+              href="#top"
               className="nokam-pdp__breadcrumb-link"
-              onClick={onGoHome}
+              onClick={(event) => {
+                event.preventDefault();
+                onGoHome();
+              }}
             >
               Home
-            </button>
+            </a>
             <span className="nokam-pdp__breadcrumb-sep" aria-hidden="true">
               /
             </span>
@@ -123,29 +128,38 @@ export function OurStoryPage({
               className="nokam-story-hero__index"
               aria-label="Our Story sections"
             >
-              <button
-                type="button"
+              <a
+                href="#story-narrative"
                 className="nokam-story-hero__index-link"
-                onClick={() => scrollToSection('story-narrative')}
+                onClick={(event) => {
+                  event.preventDefault();
+                  scrollToSection('story-narrative');
+                }}
               >
                 01 / Narrative
-              </button>
+              </a>
               <span aria-hidden="true">·</span>
-              <button
-                type="button"
+              <a
+                href="#story-pillars"
                 className="nokam-story-hero__index-link"
-                onClick={() => scrollToSection('story-pillars')}
+                onClick={(event) => {
+                  event.preventDefault();
+                  scrollToSection('story-pillars');
+                }}
               >
                 02 / Philosophy &amp; Craft
-              </button>
+              </a>
               <span aria-hidden="true">·</span>
-              <button
-                type="button"
+              <a
+                href="#story-roastery"
                 className="nokam-story-hero__index-link"
-                onClick={() => scrollToSection('story-roastery')}
+                onClick={(event) => {
+                  event.preventDefault();
+                  scrollToSection('story-roastery');
+                }}
               >
                 03 / The Roastery
-              </button>
+              </a>
             </nav>
           </div>
 
@@ -300,22 +314,28 @@ export function OurStoryPage({
             </p>
 
             <div className="nokam-story-cta__actions">
-              <button
-                type="button"
+              <a
+                href="#shop"
                 className="nokam-btn nokam-btn--primary"
-                onClick={onOpenShop}
+                onClick={(event) => {
+                  event.preventDefault();
+                  onOpenShop();
+                }}
               >
                 <span>{OUR_STORY_CTA.primaryLabel}</span>
                 <ArrowRight size={16} strokeWidth={1.65} aria-hidden="true" />
-              </button>
+              </a>
 
-              <button
-                type="button"
+              <a
+                href="#journal"
                 className="nokam-btn nokam-btn--secondary"
-                onClick={onOpenJournal}
+                onClick={(event) => {
+                  event.preventDefault();
+                  onOpenJournal();
+                }}
               >
                 <span>{OUR_STORY_CTA.secondaryLabel}</span>
-              </button>
+              </a>
             </div>
           </div>
         </section>

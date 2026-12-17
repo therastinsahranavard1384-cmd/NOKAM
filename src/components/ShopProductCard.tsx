@@ -45,13 +45,22 @@ export function ShopProductCard({
 
   const HeadingTag = headingLevel;
 
+  const productHref = `#shop/${product.slug}`;
+
+  const handleNavigateProduct = (
+    event: React.MouseEvent<HTMLAnchorElement>
+  ) => {
+    event.preventDefault();
+    onSelectProduct(product);
+  };
+
   return (
     <article className="nokam-shop-card">
-      <button
-        type="button"
+      <a
+        href={productHref}
         className="nokam-shop-card__media-btn"
         aria-label={`View details for ${product.name}`}
-        onClick={() => onSelectProduct(product)}
+        onClick={handleNavigateProduct}
       >
         <div className="nokam-shop-card__media">
           {!imageError ? (
@@ -79,7 +88,7 @@ export function ShopProductCard({
             </div>
           )}
         </div>
-      </button>
+      </a>
 
       <div className="nokam-shop-card__body">
         <p className="nokam-shop-card__meta">
@@ -89,13 +98,13 @@ export function ShopProductCard({
         </p>
 
         <HeadingTag className="nokam-shop-card__title">
-          <button
-            type="button"
+          <a
+            href={productHref}
             className="nokam-shop-card__title-btn"
-            onClick={() => onSelectProduct(product)}
+            onClick={handleNavigateProduct}
           >
             {product.name}
-          </button>
+          </a>
         </HeadingTag>
 
         <p className="nokam-shop-card__description">{product.shortDescription}</p>

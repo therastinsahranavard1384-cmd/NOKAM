@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Coffee,
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import {
   BREW_PREFERENCE_OPTIONS,
+  DEMO_FORM_SAMPLE_INPUT,
   formatMemberSinceDate,
   loadRememberedEmail,
   PRE_SEEDED_DEMO_ACCOUNT,
@@ -72,6 +73,8 @@ export function AccountPage({
 }: AccountPageProps) {
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const signInTabRef = useRef<HTMLButtonElement | null>(null);
+  const registerTabRef = useRef<HTMLButtonElement | null>(null);
 
   // وضعیت فرم ورود
   const [rememberedInitial] = useState(() => loadRememberedEmail());
@@ -129,6 +132,31 @@ export function AccountPage({
     setForgotPasswordOpen(false);
   };
 
+  const handleAuthTabKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    currentTab: AuthMode
+  ) => {
+    let nextTab: AuthMode | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      nextTab = currentTab === 'signin' ? 'register' : 'signin';
+    } else if (event.key === 'Home') {
+      nextTab = 'signin';
+    } else if (event.key === 'End') {
+      nextTab = 'register';
+    }
+
+    if (!nextTab) {
+      return;
+    }
+
+    event.preventDefault();
+    if (nextTab !== authMode) {
+      switchAuthMode(nextTab);
+    }
+    const targetRef = nextTab === 'signin' ? signInTabRef : registerTabRef;
+    targetRef.current?.focus();
+  };
+
   const handleSignInSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setStatusNotice(null);
@@ -159,11 +187,11 @@ export function AccountPage({
   const handleFillDemoMember = () => {
     setAuthMode('signin');
     setSignInEmail(PRE_SEEDED_DEMO_ACCOUNT.email);
-    setSignInPassword(PRE_SEEDED_DEMO_ACCOUNT.password);
+    setSignInPassword(DEMO_FORM_SAMPLE_INPUT);
     setRememberMe(true);
     setSignInErrors({});
     setStatusNotice(
-      'Demo member credentials filled in. Select Sign In to enter the dashboard.'
+      'Demo profile filled in. No real password is saved or verified — select Sign In to preview the dashboard.'
     );
   };
 
@@ -239,13 +267,16 @@ export function AccountPage({
           <nav className="nokam-pdp__breadcrumb" aria-label="Breadcrumb">
             <ol className="nokam-pdp__breadcrumb-list">
               <li className="nokam-pdp__breadcrumb-item">
-                <button
-                  type="button"
+                <a
+                  href="#top"
                   className="nokam-pdp__breadcrumb-link"
-                  onClick={onGoHome}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onGoHome();
+                  }}
                 >
                   Home
-                </button>
+                </a>
               </li>
               <li className="nokam-pdp__breadcrumb-sep" aria-hidden="true">
                 /
@@ -275,8 +306,9 @@ export function AccountPage({
                   Welcome back, {currentAccount.fullName}.
                 </h1>
                 <p className="nokam-account__supporting">
-                  Local demo preview active — your profile preferences are stored
-                  in this browser without server authentication.
+                  Simulated demo preview active — no real account was created,
+                  no password is stored, and preferences stay locally in this
+                  browser.
                 </p>
               </div>
 
@@ -299,7 +331,7 @@ export function AccountPage({
                 >
                   <div className="nokam-account__panel-head">
                     <div>
-                      <p className="nokam-account__panel-kicker">CREDENTIALS</p>
+                      <p className="nokam-account__panel-kicker">DEMO PROFILE</p>
                       <h2
                         id="nokam-account-info-title"
                         className="nokam-account__panel-title"
@@ -331,7 +363,7 @@ export function AccountPage({
                     <div className="nokam-account__dl-row">
                       <dt className="nokam-account__dl-label">Session Mode</dt>
                       <dd className="nokam-account__dl-value">
-                        Local browser demo
+                        Simulated browser demo (no real account)
                         {currentSession?.rememberMe
                           ? ' · Email remembered on this device'
                           : ' · Email cleared on sign out'}
@@ -556,10 +588,17 @@ export function AccountPage({
                   </p>
 
                   <div className="nokam-account__aside-actions">
-                    <button
-                      type="button"
+                    <a
+                      href={bagCount > 0 ? '#bag' : '#shop'}
                       className="nokam-btn nokam-btn--primary"
-                      onClick={bagCount > 0 ? onOpenBag : onExploreShop}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        if (bagCount > 0) {
+                          onOpenBag();
+                        } else {
+                          onExploreShop();
+                        }
+                      }}
                     >
                       {bagCount > 0 ? (
                         <>
@@ -580,16 +619,19 @@ export function AccountPage({
                           <span>Explore Coffee</span>
                         </>
                       )}
-                    </button>
+                    </a>
 
                     {bagCount > 0 && (
-                      <button
-                        type="button"
+                      <a
+                        href="#shop"
                         className="nokam-btn nokam-btn--secondary"
-                        onClick={onExploreShop}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          onExploreShop();
+                        }}
                       >
                         Continue Shopping
-                      </button>
+                      </a>
                     )}
                   </div>
                 </div>
@@ -597,8 +639,9 @@ export function AccountPage({
                 <div className="nokam-account__demo-note" role="note">
                   <Info size={16} strokeWidth={1.6} aria-hidden="true" />
                   <p>
-                    Client-side demo account preview. Profile records and active
-                    session state are persisted only in your browser’s{' '}
+                    Simulated frontend demo only. No real account is created and
+                    passwords are never stored — profile details and active
+                    session state stay only in your browser’s{' '}
                     <code>localStorage</code>.
                   </p>
                 </div>
@@ -610,7 +653,7 @@ export function AccountPage({
           <div className="nokam-account__auth-layout">
             {/* ستون ادیتوریال چپ */}
             <div className="nokam-account__editorial">
-              <p className="nokam-account__eyebrow">MEMBER ACCESS</p>
+              <p className="nokam-account__eyebrow">SIMULATED ACCOUNT DEMO</p>
               <h1
                 id="nokam-account-heading"
                 className="nokam-account__heading"
@@ -621,8 +664,8 @@ export function AccountPage({
               </h1>
               <p className="nokam-account__supporting">
                 {authMode === 'signin'
-                  ? 'Sign in to review your roast preferences, profile details, and saved storefront selection.'
-                  : 'Set up a local member profile to keep your brew method, roast preferences, and storefront session together.'}
+                  ? 'Preview the member profile with simulated sign-in — no real authentication or server account is used.'
+                  : 'Set up a simulated local profile to preview roast preferences and bag continuity in your browser.'}
               </p>
 
               <ul className="nokam-account__highlights">
@@ -632,17 +675,17 @@ export function AccountPage({
                   </span>
                   <span className="nokam-account__highlight-copy">
                     Store your preferred roast development, brew method, and
-                    favorite tasting notes.
+                    favorite tasting notes locally.
                   </span>
                 </li>
                 <li className="nokam-account__highlight-item">
                   <span className="nokam-account__highlight-title">
-                    Browser Demo Persistence
+                    Simulated Frontend Preview
                   </span>
                   <span className="nokam-account__highlight-copy">
-                    Demo preview only — accounts are saved locally via{' '}
-                    <code>localStorage</code> with no external server or real
-                    security backend.
+                    Authentication is simulated only — no real account is
+                    created, passwords are never saved, and profile data stays
+                    in browser <code>localStorage</code> with no backend.
                   </span>
                 </li>
               </ul>
@@ -656,28 +699,34 @@ export function AccountPage({
                 aria-label="Account access mode"
               >
                 <button
+                  ref={signInTabRef}
                   type="button"
                   role="tab"
                   id="nokam-tab-signin"
+                  tabIndex={authMode === 'signin' ? 0 : -1}
                   aria-selected={authMode === 'signin'}
                   aria-controls="nokam-panel-signin"
                   className={`nokam-account__tab ${
                     authMode === 'signin' ? 'nokam-account__tab--active' : ''
                   }`}
                   onClick={() => switchAuthMode('signin')}
+                  onKeyDown={(event) => handleAuthTabKeyDown(event, 'signin')}
                 >
                   Sign In
                 </button>
                 <button
+                  ref={registerTabRef}
                   type="button"
                   role="tab"
                   id="nokam-tab-register"
+                  tabIndex={authMode === 'register' ? 0 : -1}
                   aria-selected={authMode === 'register'}
                   aria-controls="nokam-panel-register"
                   className={`nokam-account__tab ${
                     authMode === 'register' ? 'nokam-account__tab--active' : ''
                   }`}
                   onClick={() => switchAuthMode('register')}
+                  onKeyDown={(event) => handleAuthTabKeyDown(event, 'register')}
                 >
                   Create Account
                 </button>
@@ -694,14 +743,13 @@ export function AccountPage({
                 </div>
               )}
 
-              {authMode === 'signin' ? (
-                <div
-                  key="signin-panel"
-                  id="nokam-panel-signin"
-                  role="tabpanel"
-                  aria-labelledby="nokam-tab-signin"
-                  className="nokam-account__tabpanel"
-                >
+              <div
+                id="nokam-panel-signin"
+                role="tabpanel"
+                aria-labelledby="nokam-tab-signin"
+                hidden={authMode !== 'signin'}
+                className="nokam-account__tabpanel"
+              >
                   <form
                     className="nokam-account__form"
                     onSubmit={handleSignInSubmit}
@@ -852,12 +900,12 @@ export function AccountPage({
                     {forgotPasswordOpen && (
                       <div className="nokam-account__help-box" role="note">
                         <p>
-                          This preview runs locally without an email recovery
-                          server. You can sign in using the sample member{' '}
-                          <strong>{PRE_SEEDED_DEMO_ACCOUNT.email}</strong>{' '}
-                          (password:{' '}
-                          <code>{PRE_SEEDED_DEMO_ACCOUNT.password}</code>) or
-                          register a new demo account anytime.
+                          Simulated demo only — there is no authentication or
+                          email recovery server, and passwords are never stored.
+                          Sign in with the sample profile{' '}
+                          <strong>{PRE_SEEDED_DEMO_ACCOUNT.email}</strong> using
+                          any 6+ character demo password, or create a new local
+                          profile.
                         </p>
                       </div>
                     )}
@@ -872,23 +920,22 @@ export function AccountPage({
 
                   <div className="nokam-account__demo-helper">
                     <span className="nokam-account__demo-helper-text">
-                      Demo preview account available for instant testing:
+                      Simulated demo only — passwords are never stored or verified:
                     </span>
                     <button
                       type="button"
                       className="nokam-account__text-action"
                       onClick={handleFillDemoMember}
                     >
-                      Fill Demo Credentials
+                      Fill Demo Profile
                     </button>
                   </div>
                 </div>
-              ) : (
                 <div
-                  key="register-panel"
                   id="nokam-panel-register"
                   role="tabpanel"
                   aria-labelledby="nokam-tab-register"
+                  hidden={authMode !== 'register'}
                   className="nokam-account__tabpanel"
                 >
                   <form
@@ -1116,6 +1163,14 @@ export function AccountPage({
                       )}
                     </div>
 
+                    <div className="nokam-account__help-box" role="note">
+                      <p>
+                        Simulated frontend preview only — no real account is
+                        created, and your password is validated for form demo
+                        purposes without being saved or sent to any server.
+                      </p>
+                    </div>
+
                     <button
                       type="submit"
                       className="nokam-btn nokam-btn--primary nokam-account__submit"
@@ -1124,7 +1179,6 @@ export function AccountPage({
                     </button>
                   </form>
                 </div>
-              )}
             </div>
           </div>
         )}

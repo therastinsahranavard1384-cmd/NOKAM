@@ -1,13 +1,19 @@
-import cuppingTableImg from '../assets/images/journal_cupping_table_1797259224909.jpg';
-import ethiopiaOriginsImg from '../assets/images/journal_ethiopia_origins_1797259222518.jpg';
-import roasteryTrayImg from '../assets/images/journal_roastery_tray_1797259224652.jpg';
-import waterCeremonyImg from '../assets/images/journal_water_ceremony_1797259224771.jpg';
+import cuppingTableImg from '../assets/images/journal_cupping_table_1797259224909.webp';
+import cuppingTableSmImg from '../assets/images/journal_cupping_table_1797259224909_sm.webp';
+import ethiopiaOriginsImg from '../assets/images/journal_ethiopia_origins_1797259222518.webp';
+import ethiopiaOriginsSmImg from '../assets/images/journal_ethiopia_origins_1797259222518_sm.webp';
+import roasteryTrayImg from '../assets/images/journal_roastery_tray_1797259224652.webp';
+import roasteryTraySmImg from '../assets/images/journal_roastery_tray_1797259224652_sm.webp';
+import waterCeremonyImg from '../assets/images/journal_water_ceremony_1797259224771.webp';
+import waterCeremonySmImg from '../assets/images/journal_water_ceremony_1797259224771_sm.webp';
 import philosophyPouroverImg from '../assets/images/nokam_philosophy_pourover.webp';
 import roastingSceneImg from '../assets/images/nokam_roasting_scene.webp';
 
 export interface StoryImageAsset {
   id: string;
   src: string;
+  srcSet?: string;
+  sizes?: string;
   alt: string;
   width: number;
   height: number;
@@ -31,6 +37,8 @@ export const OUR_STORY_HERO = {
   image: {
     id: 'story-hero-ceremony',
     src: waterCeremonyImg,
+    srcSet: `${waterCeremonySmImg} 720w, ${waterCeremonyImg} 1200w`,
+    sizes: '(max-width: 900px) 100vw, 620px',
     alt: 'Minimalist pour-over coffee bar in honed travertine and oak with matte black kettle and ceramic carafe',
     width: 1200,
     height: 900,
@@ -132,6 +140,8 @@ export const OUR_STORY_GALLERY = {
     {
       id: 'story-gallery-cupping',
       src: cuppingTableImg,
+      srcSet: `${cuppingTableSmImg} 720w, ${cuppingTableImg} 1200w`,
+      sizes: '(max-width: 767px) 100vw, 380px',
       alt: 'Porcelain cupping bowls and wooden sample trays arranged on a honed stone table for quality evaluation',
       width: 1000,
       height: 750,
@@ -142,6 +152,8 @@ export const OUR_STORY_GALLERY = {
     {
       id: 'story-gallery-origins',
       src: ethiopiaOriginsImg,
+      srcSet: `${ethiopiaOriginsSmImg} 720w, ${ethiopiaOriginsImg} 1376w`,
+      sizes: '(max-width: 767px) 100vw, 380px',
       alt: 'Ripe crimson coffee cherries harvested onto raised drying beds in misty highland terraces',
       width: 1000,
       height: 750,
@@ -152,6 +164,8 @@ export const OUR_STORY_GALLERY = {
     {
       id: 'story-gallery-tray',
       src: roasteryTrayImg,
+      srcSet: `${roasteryTraySmImg} 720w, ${roasteryTrayImg} 1200w`,
+      sizes: '(max-width: 767px) 100vw, 380px',
       alt: 'Close view of roasted whole coffee beans resting in a dark cast-iron cooling tray',
       width: 1000,
       height: 750,
