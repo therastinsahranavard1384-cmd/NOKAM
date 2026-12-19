@@ -9,30 +9,11 @@ import { RouteFallback } from './components/RouteFallback';
 import { SearchOverlay } from './components/SearchOverlay';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader, type PreviewNoticePayload } from './components/SiteHeader';
-import {
-  loadDemoAccounts,
-  loadDemoSession,
-  registerDemoAccount,
-  signInDemoAccount,
-  signOutDemoAccount,
-  updateDemoAccountProfile,
-  type DemoAccountRecord,
-  type DemoAccountSession,
-  type PreferredBrewMethod,
-  type PreferredRoast,
-  type RegisterFormValues,
-  type SignInFormValues,
-} from './data/demoAccount';
+import { useAuth } from './context/AuthContext';
+import { useCart } from './context/CartContext';
 import { JOURNAL_ROUTE_META } from './data/journalRoutes';
 import type { NavItem } from './data/navigation';
-import {
-  getBagItemKey,
-  SHOP_PRODUCTS,
-  type BagItem,
-  type CoffeeWeightLabel,
-  type CoffeeWeightOption,
-  type ShopProduct,
-} from './data/shopCoffees';
+import { SHOP_PRODUCTS } from './data/shopCoffees';
 
 const ShopPage = lazy(() =>
   import('./components/ShopPage').then((m) => ({ default: m.ShopPage }))
@@ -54,17 +35,21 @@ const ShoppingBagPage = lazy(() =>
     default: m.ShoppingBagPage,
   }))
 );
+const CheckoutPage = lazy(() =>
+  import('./components/CheckoutPage').then((m) => ({
+    default: m.CheckoutPage,
+  }))
+);
 
 type ActiveView =
   | 'home'
   | 'shop'
   | 'our-story'
   | 'bag'
+  | 'checkout'
   | 'account'
   | 'journal'
   | 'contact';
-
-const BAG_STORAGE_KEY = 'nokam_shopping_bag_v1';
 
 const HOME_SECTION_HASH_MAP: Record<string, string> = {
   '#featured-coffees': 'featured-coffees',
@@ -138,7 +123,12 @@ function parseLocationHash(hash: string): {
     };
   }
 
-  if (normalizedHash === '#account') {
+  if (
+    normalizedHash === '#account' ||
+    normalizedHash.includes('access_token=') ||
+    normalizedHash.includes('refresh_token=') ||
+    normalizedHash.includes('error_description=')
+  ) {
     return {
       view: 'account',
       productId: null,
@@ -151,6 +141,16 @@ function parseLocationHash(hash: string): {
   if (normalizedHash === '#bag') {
     return {
       view: 'bag',
+      productId: null,
+      articleId: null,
+      homeSectionId: null,
+      fallbackNotice: null,
+    };
+  }
+
+  if (normalizedHash === '#checkout') {
+    return {
+      view: 'checkout',
       productId: null,
       articleId: null,
       homeSectionId: null,
@@ -254,55 +254,8 @@ function parseLocationHash(hash: string): {
   };
 }
 
-/** بارگذاری ایمن سبد خرید ذخیره‌شده در مرورگر در صورت وجود */
-function loadInitialBagItems(): BagItem[] {
-  try {
-    const raw = window.localStorage.getItem(BAG_STORAGE_KEY);
-    if (!raw) {
-      return [];
-    }
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-    const validItems: BagItem[] = [];
-    for (const entry of parsed) {
-      if (
-        typeof entry === 'object' &&
-        entry !== null &&
-        'productId' in entry &&
-        'quantity' in entry &&
-        typeof entry.productId === 'string' &&
-        typeof entry.quantity === 'number' &&
-        Number.isInteger(entry.quantity) &&
-        entry.quantity > 0
-      ) {
-        const product = SHOP_PRODUCTS.find((p) => p.id === entry.productId);
-        if (product) {
-          const rawWeight =
-            'weightLabel' in entry && typeof entry.weightLabel === 'string'
-              ? entry.weightLabel
-              : null;
-          const weightOption =
-            product.weightOptions.find((opt) => opt.label === rawWeight) ??
-            product.weightOptions[0];
-
-          validItems.push({
-            product,
-            weightOption,
-            quantity: Math.min(20, entry.quantity),
-          });
-        }
-      }
-    }
-    return validItems;
-  } catch {
-    return [];
-  }
-}
-
 /**
- * پوسته اصلی اپلیکیشن NOKAM Coffee Roasters (صفحه اصلی، صفحه فروشگاه، جزئیات محصول و صفحه سبد خرید).
+ * پوسته اصلی اپلیکیشن NOKAM Coffee Roasters (صفحه اصلی، فروشگاه، جزئیات محصول، سبد خرید، تسویه و حساب کاربری).
  */
 export default function App() {
   const [initialLocation] = useState(() =>
@@ -320,22 +273,15 @@ export default function App() {
   const [pendingHomeSectionId, setPendingHomeSectionId] = useState<
     string | null
   >(initialLocation.homeSectionId);
-  const [bagItems, setBagItems] = useState<BagItem[]>(loadInitialBagItems);
-  const [demoAccounts, setDemoAccounts] = useState<DemoAccountRecord[]>(() =>
-    loadDemoAccounts()
-  );
-  const [activeSession, setActiveSession] = useState<DemoAccountSession | null>(
-    () => {
-      const initialAccounts = loadDemoAccounts();
-      return loadDemoSession(initialAccounts)?.session ?? null;
-    }
-  );
-
-  const currentAccount = activeSession
-    ? demoAccounts.find(
-        (account) => account.id === activeSession.accountId
-      ) ?? null
-    : null;
+  const { user, isInitializing } = useAuth();
+  const {
+    items: bagItems,
+    itemCount: bagItemCount,
+    addToBag: handleAddToBag,
+    updateQuantity: handleUpdateBagQuantity,
+    removeItem: handleRemoveBagItem,
+    clearBag: handleClearBag,
+  } = useCart();
 
   // پیام اطلاع‌رسانی موقت برای اعلان مسیرهای پیش‌نمایش یا بازگشت ایمن از مسیر نامعتبر
   const [notice, setNotice] = useState<PreviewNoticePayload | null>(
@@ -345,8 +291,6 @@ export default function App() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const searchTriggerRef = useRef<HTMLElement | null>(null);
-
-  const bagItemCount = bagItems.reduce((sum, item) => sum + item.quantity, 0);
 
   // همگام‌سازی مسیر و بخش‌های صفحه اصلی با دکمه‌های Back/Forward مرورگر
   useEffect(() => {
@@ -418,11 +362,15 @@ export default function App() {
     } else if (activeView === 'bag') {
       nextTitle = 'Shopping Bag — NOKAM Coffee Roasters';
       nextDescription =
-        'Review your selected small-batch coffees, adjust bag weights and quantities, and preview your order summary at NOKAM Coffee Roasters.';
+        'Review your selected small-batch coffees, adjust bag weights and quantities, and proceed to checkout at NOKAM Coffee Roasters.';
+    } else if (activeView === 'checkout') {
+      nextTitle = 'Checkout — NOKAM Coffee Roasters';
+      nextDescription =
+        'Enter your shipping address and submit your NOKAM Coffee Roasters order for server-verified totals and stock reservation.';
     } else if (activeView === 'account') {
       nextTitle = 'Account — NOKAM Coffee Roasters';
       nextDescription =
-        'Manage your simulated NOKAM Coffee Roasters member profile, preferred roast level, brewing method, and saved cup preferences in your browser.';
+        'Sign in or create your NOKAM Coffee Roasters account to manage your member profile, preferred roast level, brewing method, and saved cup preferences.';
     } else if (activeView === 'contact') {
       nextTitle = 'Contact — NOKAM Coffee Roasters';
       nextDescription =
@@ -447,20 +395,6 @@ export default function App() {
     updateMetaTag('meta[name="twitter:title"]', nextTitle);
     updateMetaTag('meta[name="twitter:description"]', nextDescription);
   }, [activeView, selectedProductId, selectedArticleId]);
-
-  // همگام‌سازی سبد خرید با localStorage برای حفظ اقلام حین جابه‌جایی یا رفرش
-  useEffect(() => {
-    try {
-      const serialized = bagItems.map((item) => ({
-        productId: item.product.id,
-        weightLabel: item.weightOption.label,
-        quantity: item.quantity,
-      }));
-      window.localStorage.setItem(BAG_STORAGE_KEY, JSON.stringify(serialized));
-    } catch {
-      // در محیط‌های محدودکننده حافظه، وضعیت داخل React state فعال می‌ماند
-    }
-  }, [bagItems]);
 
   // بستن خودکار پیام اعلان پس از ۶ ثانیه برای جلوگیری از شلوغی صفحه
   useEffect(() => {
@@ -570,6 +504,20 @@ export default function App() {
     scrollToTop();
   };
 
+  const openCheckoutPage = () => {
+    setIsMobileMenuOpen(false);
+    setIsSearchOpen(false);
+    setActiveView('checkout');
+    setSelectedProductId(null);
+    setSelectedArticleId(null);
+    setPendingHomeSectionId(null);
+    setNotice(null);
+    if (window.location.hash !== '#checkout') {
+      window.history.pushState(null, '', '#checkout');
+    }
+    scrollToTop();
+  };
+
   const openAccountPage = () => {
     setIsMobileMenuOpen(false);
     setIsSearchOpen(false);
@@ -612,46 +560,6 @@ export default function App() {
     scrollToTop();
   };
 
-  const handleDemoSignIn = (values: SignInFormValues) => {
-    const result = signInDemoAccount(values);
-    if (!result.ok) {
-      return result;
-    }
-    setDemoAccounts(loadDemoAccounts());
-    setActiveSession(result.session);
-    return { ok: true };
-  };
-
-  const handleDemoRegister = (values: RegisterFormValues) => {
-    const result = registerDemoAccount(values);
-    if (!result.ok) {
-      return result;
-    }
-    setDemoAccounts(result.accounts);
-    setActiveSession(result.session);
-    return { ok: true };
-  };
-
-  const handleDemoSignOut = () => {
-    signOutDemoAccount();
-    setActiveSession(null);
-  };
-
-  const handleUpdateAccountProfile = (updates: {
-    fullName: string;
-    preferredRoast: PreferredRoast;
-    preferredBrewMethod: PreferredBrewMethod;
-    tastingNotePreference: string;
-  }) => {
-    if (!currentAccount) {
-      return;
-    }
-    const updated = updateDemoAccountProfile(currentAccount.id, updates);
-    if (updated) {
-      setDemoAccounts(loadDemoAccounts());
-    }
-  };
-
   const navigateToHomeSection = (sectionId: string | null) => {
     setNotice(null);
     const nextHash = sectionId ? `#${sectionId}` : '#top';
@@ -684,77 +592,6 @@ export default function App() {
       behavior: prefersReducedMotion ? 'auto' : 'smooth',
       block: 'start',
     });
-  };
-
-  const handleAddToBag = (
-    product: ShopProduct,
-    quantity = 1,
-    weightOption: CoffeeWeightOption = product.weightOptions[0]
-  ) => {
-    const targetKey = getBagItemKey(product.id, weightOption.label);
-    setBagItems((prev) => {
-      const existing = prev.find(
-        (item) =>
-          getBagItemKey(item.product.id, item.weightOption.label) === targetKey
-      );
-      if (existing) {
-        return prev.map((item) =>
-          getBagItemKey(item.product.id, item.weightOption.label) === targetKey
-            ? { ...item, quantity: Math.min(20, item.quantity + quantity) }
-            : item
-        );
-      }
-      return [
-        ...prev,
-        {
-          product,
-          weightOption,
-          quantity: Math.min(20, Math.max(1, quantity)),
-        },
-      ];
-    });
-  };
-
-  const handleUpdateBagQuantity = (
-    productId: string,
-    weightLabel: CoffeeWeightLabel,
-    nextQuantity: number
-  ) => {
-    const targetKey = getBagItemKey(productId, weightLabel);
-    if (nextQuantity <= 0) {
-      setBagItems((prev) =>
-        prev.filter(
-          (item) =>
-            getBagItemKey(item.product.id, item.weightOption.label) !==
-            targetKey
-        )
-      );
-      return;
-    }
-    setBagItems((prev) =>
-      prev.map((item) =>
-        getBagItemKey(item.product.id, item.weightOption.label) === targetKey
-          ? { ...item, quantity: Math.min(20, nextQuantity) }
-          : item
-      )
-    );
-  };
-
-  const handleRemoveBagItem = (
-    productId: string,
-    weightLabel: CoffeeWeightLabel
-  ) => {
-    const targetKey = getBagItemKey(productId, weightLabel);
-    setBagItems((prev) =>
-      prev.filter(
-        (item) =>
-          getBagItemKey(item.product.id, item.weightOption.label) !== targetKey
-      )
-    );
-  };
-
-  const handleClearBag = () => {
-    setBagItems([]);
   };
 
   /**
@@ -865,7 +702,11 @@ export default function App() {
     | 'contact'
     | 'account'
     | 'bag' =
-    activeView === 'home' ? 'top' : activeView;
+    activeView === 'home'
+      ? 'top'
+      : activeView === 'checkout'
+        ? 'bag'
+        : activeView;
 
   return (
     <>
@@ -879,7 +720,7 @@ export default function App() {
                 ? 'journal'
                 : activeView === 'contact'
                   ? 'contact'
-                  : activeView === 'bag'
+                  : activeView === 'bag' || activeView === 'checkout'
                     ? 'bag'
                     : activeView === 'account'
                       ? 'account'
@@ -888,8 +729,9 @@ export default function App() {
         isMobileMenuOpen={isMobileMenuOpen}
         isSearchOpen={isSearchOpen}
         isAccountActive={activeView === 'account'}
-        isSignedIn={Boolean(currentAccount)}
-        isBagActive={activeView === 'bag'}
+        isSignedIn={Boolean(user)}
+        isAuthLoading={isInitializing}
+        isBagActive={activeView === 'bag' || activeView === 'checkout'}
         bagItemCount={bagItemCount}
         onMobileMenuOpenChange={(open) => {
           if (open) {
@@ -930,9 +772,11 @@ export default function App() {
                         ? 'Loading Our Story'
                         : activeView === 'contact'
                           ? 'Loading Contact'
-                          : activeView === 'account'
-                            ? 'Loading Account'
-                            : 'Loading Shopping Bag'
+                            : activeView === 'account'
+                              ? 'Loading Account'
+                              : activeView === 'checkout'
+                                ? 'Loading Checkout'
+                                : 'Loading Shopping Bag'
                 }
               />
             }
@@ -942,7 +786,9 @@ export default function App() {
                 selectedProductId={selectedProductId}
                 bagItemCount={bagItemCount}
                 onSelectProductId={handleSelectProductId}
-                onAddToBag={handleAddToBag}
+                onAddToBag={(product, quantity, weightOption) => {
+                  void handleAddToBag(product, quantity, weightOption);
+                }}
                 onOpenBag={openBagPage}
               />
             ) : activeView === 'journal' ? (
@@ -953,21 +799,29 @@ export default function App() {
             ) : activeView === 'bag' ? (
               <ShoppingBagPage
                 items={bagItems}
-                onUpdateQuantity={handleUpdateBagQuantity}
-                onRemoveItem={handleRemoveBagItem}
-                onClearBag={handleClearBag}
+                onUpdateQuantity={(productId, weightLabel, nextQty) => {
+                  void handleUpdateBagQuantity(productId, weightLabel, nextQty);
+                }}
+                onRemoveItem={(productId, weightLabel) => {
+                  void handleRemoveBagItem(productId, weightLabel);
+                }}
+                onClearBag={() => {
+                  void handleClearBag();
+                }}
                 onContinueShopping={() => openShopPage(null)}
                 onSelectProduct={(product) => openShopPage(product.id)}
+                onProceedToCheckout={openCheckoutPage}
+                onOpenAccount={openAccountPage}
+              />
+            ) : activeView === 'checkout' ? (
+              <CheckoutPage
+                onBackToBag={openBagPage}
+                onContinueShopping={() => openShopPage(null)}
+                onOpenAccount={openAccountPage}
               />
             ) : activeView === 'account' ? (
               <AccountPage
-                currentAccount={currentAccount}
-                currentSession={activeSession}
                 bagItems={bagItems}
-                onSignIn={handleDemoSignIn}
-                onRegister={handleDemoRegister}
-                onSignOut={handleDemoSignOut}
-                onUpdateProfile={handleUpdateAccountProfile}
                 onGoHome={() => navigateToHomeSection(null)}
                 onExploreShop={() => openShopPage(null)}
                 onOpenBag={openBagPage}
@@ -999,7 +853,9 @@ export default function App() {
           setIsSearchOpen(false);
           openShopPage(product.id);
         }}
-        onAddToBag={(product) => handleAddToBag(product, 1, product.weightOptions[0])}
+        onAddToBag={(product) => {
+          void handleAddToBag(product, 1, product.weightOptions[0]);
+        }}
         onExploreShop={() => {
           setIsSearchOpen(false);
           openShopPage(null);

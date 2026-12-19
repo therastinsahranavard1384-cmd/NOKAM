@@ -1,89 +1,96 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   Check,
   Coffee,
   Eye,
   EyeOff,
   Info,
   LogOut,
+  RefreshCw,
+  ShieldCheck,
   ShoppingBag,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import {
   BREW_PREFERENCE_OPTIONS,
-  DEMO_FORM_SAMPLE_INPUT,
+  DEFAULT_TASTING_NOTE,
   formatMemberSinceDate,
   loadRememberedEmail,
-  PRE_SEEDED_DEMO_ACCOUNT,
+  PROFILE_FULL_NAME_MAX,
+  PROFILE_TASTING_NOTE_MAX,
   ROAST_PREFERENCE_OPTIONS,
+  validateProfileUpdate,
   validateRegisterForm,
   validateSignInForm,
   type AuthMode,
-  type DemoAccountRecord,
-  type DemoAccountSession,
   type PreferredBrewMethod,
   type PreferredRoast,
   type RegisterFieldErrors,
   type RegisterFormValues,
   type SignInFieldErrors,
   type SignInFormValues,
-} from '../data/demoAccount';
+} from '../data/accountProfile';
 import { formatPrice, type BagItem } from '../data/shopCoffees';
+import {
+  fetchUserOrders,
+  formatOrderDate,
+  formatOrderStatusLabel,
+  type OrderRecord,
+} from '../lib/orderApi';
 
-/** مشخصات ورودی صفحه اختصاصی حساب کاربری نمایشی NOKAM */
+/** مشخصات ورودی صفحه اختصاصی حساب کاربری NOKAM */
 interface AccountPageProps {
-  currentAccount: DemoAccountRecord | null;
-  currentSession: DemoAccountSession | null;
   bagItems: readonly BagItem[];
-  onSignIn: (values: SignInFormValues) => {
-    ok: boolean;
-    errors?: SignInFieldErrors;
-  };
-  onRegister: (values: RegisterFormValues) => {
-    ok: boolean;
-    errors?: RegisterFieldErrors;
-  };
-  onSignOut: () => void;
-  onUpdateProfile: (updates: {
-    fullName: string;
-    preferredRoast: PreferredRoast;
-    preferredBrewMethod: PreferredBrewMethod;
-    tastingNotePreference: string;
-  }) => void;
   onGoHome: () => void;
   onExploreShop: () => void;
   onOpenBag: () => void;
 }
 
 /**
- * صفحه حساب کاربری نمایشی NOKAM Coffee Roasters:
- * شامل جابه‌جایی روان بین ورود (Sign In) و ساخت حساب (Create Account)،
- * اعتبارسنجی دقیق فیلدها، ذخیره در localStorage و داشبورد عضو پس از ورود.
+ * صفحه حساب کاربری واقعی NOKAM Coffee Roasters (متصل به Supabase Auth):
+ * شامل ورود، ثبت‌نام، تأیید ایمیل، نشست پایدار، مدیریت خطای دریافت پروفایل
+ * و ویرایش ستون‌های مجاز پروفایل در جدول public.profiles.
  */
 export function AccountPage({
-  currentAccount,
-  currentSession,
   bagItems,
-  onSignIn,
-  onRegister,
-  onSignOut,
-  onUpdateProfile,
   onGoHome,
   onExploreShop,
   onOpenBag,
 }: AccountPageProps) {
+  const {
+    user,
+    profile,
+    isConfigured,
+    configError,
+    isInitializing,
+    isProfileLoading,
+    profileError,
+    signIn,
+    signUp,
+    signOut,
+    updateProfile,
+    refreshProfile,
+  } = useAuth();
+
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+
   const signInTabRef = useRef<HTMLButtonElement | null>(null);
   const registerTabRef = useRef<HTMLButtonElement | null>(null);
 
-  // وضعیت فرم ورود
+  // وضعیت فرم ورود (Remember me فقط ایمیل را به‌خاطر می‌سپارد)
   const [rememberedInitial] = useState(() => loadRememberedEmail());
   const [signInEmail, setSignInEmail] = useState(rememberedInitial);
   const [signInPassword, setSignInPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(Boolean(rememberedInitial));
   const [showSignInPassword, setShowSignInPassword] = useState(false);
   const [signInErrors, setSignInErrors] = useState<SignInFieldErrors>({});
-  const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
 
   // وضعیت فرم ثبت‌نام
   const [regName, setRegName] = useState('');
@@ -102,7 +109,13 @@ export function AccountPage({
     useState<PreferredBrewMethod>('Pour-Over');
   const [draftTastingNote, setDraftTastingNote] = useState('');
   const [profileSaveFeedback, setProfileSaveFeedback] = useState(false);
-  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileFormError, setProfileFormError] = useState<string | null>(null);
+
+  // وضعیت تاریخچه سفارش‌های عضو
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [isOrdersLoading, setIsOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
+  const [ordersReloadTick, setOrdersReloadTick] = useState(0);
 
   const bagCount = bagItems.reduce((sum, item) => sum + item.quantity, 0);
   const bagSubtotal = bagItems.reduce(
@@ -111,15 +124,48 @@ export function AccountPage({
   );
 
   useEffect(() => {
-    if (currentAccount) {
-      setDraftFullName(currentAccount.fullName);
-      setDraftRoast(currentAccount.preferredRoast);
-      setDraftBrewMethod(currentAccount.preferredBrewMethod);
-      setDraftTastingNote(currentAccount.tastingNotePreference);
+    if (profile) {
+      setDraftFullName(profile.fullName);
+      setDraftRoast(profile.preferredRoast);
+      setDraftBrewMethod(profile.preferredBrewMethod);
+      setDraftTastingNote(profile.tastingNotePreference);
       setIsEditingProfile(false);
-      setProfileError(null);
+      setProfileFormError(null);
+      setSignOutError(null);
     }
-  }, [currentAccount]);
+  }, [profile]);
+
+  useEffect(() => {
+    if (!user?.id || !isConfigured) {
+      setOrders([]);
+      setOrdersError(null);
+      setIsOrdersLoading(false);
+      return;
+    }
+
+    let isCancelled = false;
+    setIsOrdersLoading(true);
+    setOrdersError(null);
+
+    const loadOrders = async () => {
+      const result = await fetchUserOrders(user.id);
+      if (isCancelled) {
+        return;
+      }
+      if (!result.ok) {
+        setOrdersError(result.error);
+      } else {
+        setOrders(result.orders);
+      }
+      setIsOrdersLoading(false);
+    };
+
+    void loadOrders();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [user?.id, isConfigured, ordersReloadTick]);
 
   const switchAuthMode = (nextMode: AuthMode) => {
     if (nextMode === authMode) {
@@ -129,7 +175,6 @@ export function AccountPage({
     setStatusNotice(null);
     setSignInErrors({});
     setRegErrors({});
-    setForgotPasswordOpen(false);
   };
 
   const handleAuthTabKeyDown = (
@@ -157,8 +202,13 @@ export function AccountPage({
     targetRef.current?.focus();
   };
 
-  const handleSignInSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSignInSubmit = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
+    if (isSigningIn) {
+      return;
+    }
     setStatusNotice(null);
 
     const payload: SignInFormValues = {
@@ -173,30 +223,29 @@ export function AccountPage({
       return;
     }
 
-    const result = onSignIn(payload);
-    if (!result.ok) {
-      setSignInErrors(result.errors ?? { form: 'Unable to sign in.' });
+    setIsSigningIn(true);
+    setSignInErrors({});
+    try {
+      const result = await signIn(payload);
+      if (!result.ok) {
+        setSignInErrors(result.errors);
+        return;
+      }
+
+      setSignInErrors({});
+      setSignInPassword('');
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleRegisterSubmit = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
+    if (isRegistering) {
       return;
     }
-
-    setSignInErrors({});
-    setSignInPassword('');
-    setForgotPasswordOpen(false);
-  };
-
-  const handleFillDemoMember = () => {
-    setAuthMode('signin');
-    setSignInEmail(PRE_SEEDED_DEMO_ACCOUNT.email);
-    setSignInPassword(DEMO_FORM_SAMPLE_INPUT);
-    setRememberMe(true);
-    setSignInErrors({});
-    setStatusNotice(
-      'Demo profile filled in. No real password is saved or verified — select Sign In to preview the dashboard.'
-    );
-  };
-
-  const handleRegisterSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
     setStatusNotice(null);
 
     const payload: RegisterFormValues = {
@@ -212,48 +261,124 @@ export function AccountPage({
       return;
     }
 
-    const result = onRegister(payload);
-    if (!result.ok) {
-      setRegErrors(result.errors ?? { form: 'Unable to create account.' });
+    setIsRegistering(true);
+    setRegErrors({});
+    try {
+      const result = await signUp(payload);
+      if (!result.ok) {
+        setRegErrors(result.errors);
+        return;
+      }
+
+      setRegErrors({});
+      setRegPassword('');
+      setRegConfirmPassword('');
+
+      if (result.needsEmailConfirmation) {
+        setRegName('');
+        setSignInEmail(payload.email.trim().toLowerCase());
+        setAuthMode('signin');
+        setStatusNotice(
+          result.message ??
+            'Account created. Please verify your email address before signing in.'
+        );
+      }
+    } finally {
+      setIsRegistering(false);
+    }
+  };
+
+  const handleSignOutClick = async () => {
+    if (isSigningOut) {
       return;
     }
-
-    setRegErrors({});
-    setRegPassword('');
-    setRegConfirmPassword('');
+    setIsSigningOut(true);
+    setSignOutError(null);
+    try {
+      const result = await signOut();
+      if (!result.ok) {
+        setSignOutError(
+          result.error ?? 'Unable to sign out right now. Please try again.'
+        );
+        return;
+      }
+      const remembered = loadRememberedEmail();
+      setAuthMode('signin');
+      setSignInEmail(remembered);
+      setSignInPassword('');
+      setRememberMe(Boolean(remembered));
+      setSignInErrors({});
+      setRegErrors({});
+      setStatusNotice('You have been signed out.');
+    } finally {
+      setIsSigningOut(false);
+    }
   };
 
-  const handleSignOutClick = () => {
-    const remembered = loadRememberedEmail();
-    onSignOut();
-    setAuthMode('signin');
-    setSignInEmail(remembered);
-    setSignInPassword('');
-    setRememberMe(Boolean(remembered));
-    setSignInErrors({});
-    setRegErrors({});
-    setForgotPasswordOpen(false);
-    setStatusNotice('You have signed out of this demo preview session.');
-  };
-
-  const handleSaveProfile = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSaveProfile = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (draftFullName.trim().length < 2) {
-      setProfileError('Full name must be at least 2 characters.');
+    if (isSavingProfile) {
       return;
     }
-    setProfileError(null);
-    onUpdateProfile({
+
+    const input = {
       fullName: draftFullName.trim(),
       preferredRoast: draftRoast,
       preferredBrewMethod: draftBrewMethod,
-      tastingNotePreference:
-        draftTastingNote.trim() || 'Balanced Sweetness & Clean Finish',
-    });
-    setIsEditingProfile(false);
-    setProfileSaveFeedback(true);
-    window.setTimeout(() => setProfileSaveFeedback(false), 2600);
+      tastingNotePreference: draftTastingNote.trim() || DEFAULT_TASTING_NOTE,
+    };
+
+    const validationError = validateProfileUpdate(input);
+    if (validationError) {
+      setProfileFormError(validationError);
+      return;
+    }
+
+    setIsSavingProfile(true);
+    setProfileFormError(null);
+    setProfileSaveFeedback(false);
+    try {
+      const result = await updateProfile(input);
+      if (!result.ok) {
+        setProfileFormError(result.error);
+        return;
+      }
+      setIsEditingProfile(false);
+      setProfileSaveFeedback(true);
+      window.setTimeout(() => setProfileSaveFeedback(false), 3000);
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
+
+  const renderBreadcrumb = () => (
+    <div className="nokam-pdp__topbar">
+      <nav className="nokam-pdp__breadcrumb" aria-label="Breadcrumb">
+        <ol className="nokam-pdp__breadcrumb-list">
+          <li className="nokam-pdp__breadcrumb-item">
+            <a
+              href="#top"
+              className="nokam-pdp__breadcrumb-link"
+              onClick={(event) => {
+                event.preventDefault();
+                onGoHome();
+              }}
+            >
+              Home
+            </a>
+          </li>
+          <li className="nokam-pdp__breadcrumb-sep" aria-hidden="true">
+            /
+          </li>
+          <li className="nokam-pdp__breadcrumb-item">
+            <span className="nokam-pdp__breadcrumb-current" aria-current="page">
+              Account
+            </span>
+          </li>
+        </ol>
+      </nav>
+    </div>
+  );
 
   return (
     <section
@@ -262,39 +387,21 @@ export function AccountPage({
       aria-labelledby="nokam-account-heading"
     >
       <div className="nokam-container">
-        {/* بردکرامب ظریف هم‌سبک صفحات فروشگاه و سبد خرید */}
-        <div className="nokam-pdp__topbar">
-          <nav className="nokam-pdp__breadcrumb" aria-label="Breadcrumb">
-            <ol className="nokam-pdp__breadcrumb-list">
-              <li className="nokam-pdp__breadcrumb-item">
-                <a
-                  href="#top"
-                  className="nokam-pdp__breadcrumb-link"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    onGoHome();
-                  }}
-                >
-                  Home
-                </a>
-              </li>
-              <li className="nokam-pdp__breadcrumb-sep" aria-hidden="true">
-                /
-              </li>
-              <li className="nokam-pdp__breadcrumb-item">
-                <span
-                  className="nokam-pdp__breadcrumb-current"
-                  aria-current="page"
-                >
-                  Account
-                </span>
-              </li>
-            </ol>
-          </nav>
-        </div>
+        {renderBreadcrumb()}
 
-        {/* نمای داشبورد عضو پس از ورود یا ثبت‌نام موفق */}
-        {currentAccount ? (
+        {/* حالت بارگذاری اولیه نشست و پروفایل */}
+        {isInitializing ? (
+          <div className="nokam-account__loading" role="status" aria-live="polite">
+            <p className="nokam-account__eyebrow">MEMBER ACCOUNT</p>
+            <h1 id="nokam-account-heading" className="nokam-account__heading">
+              Checking your session...
+            </h1>
+            <p className="nokam-account__supporting">
+              Restoring your NOKAM Coffee Roasters account securely.
+            </p>
+          </div>
+        ) : user && profile ? (
+          /* نمای داشبورد عضو پس از ورود موفق */
           <div className="nokam-account__dashboard">
             <header className="nokam-account__dash-header">
               <div>
@@ -303,24 +410,33 @@ export function AccountPage({
                   id="nokam-account-heading"
                   className="nokam-account__heading"
                 >
-                  Welcome back, {currentAccount.fullName}.
+                  Welcome back, {profile.fullName}.
                 </h1>
                 <p className="nokam-account__supporting">
-                  Simulated demo preview active — no real account was created,
-                  no password is stored, and preferences stay locally in this
-                  browser.
+                  Your account details and roasting preferences are synced with
+                  your NOKAM member profile.
                 </p>
               </div>
 
               <button
                 type="button"
                 className="nokam-btn nokam-btn--secondary nokam-account__signout"
-                onClick={handleSignOutClick}
+                disabled={isSigningOut}
+                onClick={() => void handleSignOutClick()}
               >
                 <LogOut size={16} strokeWidth={1.6} aria-hidden="true" />
-                <span>Sign Out</span>
+                <span>{isSigningOut ? 'Signing Out...' : 'Sign Out'}</span>
               </button>
             </header>
+
+            {signOutError && (
+              <div
+                className="nokam-account__form-error nokam-account__dash-alert"
+                role="alert"
+              >
+                {signOutError}
+              </div>
+            )}
 
             <div className="nokam-account__dash-grid">
               <div className="nokam-account__dash-main">
@@ -331,7 +447,9 @@ export function AccountPage({
                 >
                   <div className="nokam-account__panel-head">
                     <div>
-                      <p className="nokam-account__panel-kicker">DEMO PROFILE</p>
+                      <p className="nokam-account__panel-kicker">
+                        AUTHENTICATED ACCOUNT
+                      </p>
                       <h2
                         id="nokam-account-info-title"
                         className="nokam-account__panel-title"
@@ -345,28 +463,25 @@ export function AccountPage({
                     <div className="nokam-account__dl-row">
                       <dt className="nokam-account__dl-label">Full Name</dt>
                       <dd className="nokam-account__dl-value">
-                        {currentAccount.fullName}
+                        {profile.fullName}
                       </dd>
                     </div>
                     <div className="nokam-account__dl-row">
                       <dt className="nokam-account__dl-label">Email Address</dt>
                       <dd className="nokam-account__dl-value">
-                        {currentAccount.email}
+                        {profile.email}
                       </dd>
                     </div>
                     <div className="nokam-account__dl-row">
                       <dt className="nokam-account__dl-label">Member Since</dt>
                       <dd className="nokam-account__dl-value">
-                        {formatMemberSinceDate(currentAccount.createdAt)}
+                        {formatMemberSinceDate(profile.createdAt)}
                       </dd>
                     </div>
                     <div className="nokam-account__dl-row">
-                      <dt className="nokam-account__dl-label">Session Mode</dt>
+                      <dt className="nokam-account__dl-label">Account Role</dt>
                       <dd className="nokam-account__dl-value">
-                        Simulated browser demo (no real account)
-                        {currentSession?.rememberMe
-                          ? ' · Email remembered on this device'
-                          : ' · Email cleared on sign out'}
+                        {profile.role === 'admin' ? 'Administrator' : 'Member'}
                       </dd>
                     </div>
                   </dl>
@@ -396,6 +511,7 @@ export function AccountPage({
                         className="nokam-account__text-action"
                         onClick={() => {
                           setProfileSaveFeedback(false);
+                          setProfileFormError(null);
                           setIsEditingProfile(true);
                         }}
                       >
@@ -411,18 +527,22 @@ export function AccountPage({
                       aria-live="polite"
                     >
                       <Check size={15} strokeWidth={1.8} aria-hidden="true" />
-                      <span>
-                        Profile preferences saved locally in this browser.
-                      </span>
+                      <span>Profile preferences saved to your account.</span>
                     </div>
                   )}
 
                   {isEditingProfile ? (
                     <form
                       className="nokam-account__form nokam-account__form--compact"
-                      onSubmit={handleSaveProfile}
+                      onSubmit={(event) => void handleSaveProfile(event)}
                       noValidate
                     >
+                      {profileFormError && (
+                        <div className="nokam-account__form-error" role="alert">
+                          {profileFormError}
+                        </div>
+                      )}
+
                       <div className="nokam-account__field">
                         <label
                           htmlFor="nokam-profile-name"
@@ -433,19 +553,16 @@ export function AccountPage({
                         <input
                           id="nokam-profile-name"
                           type="text"
+                          maxLength={PROFILE_FULL_NAME_MAX}
                           value={draftFullName}
+                          disabled={isSavingProfile}
                           onChange={(e) => {
                             setDraftFullName(e.target.value);
-                            if (profileError) setProfileError(null);
+                            if (profileFormError) setProfileFormError(null);
                           }}
                           className="nokam-account__input"
-                          aria-invalid={Boolean(profileError)}
+                          aria-invalid={Boolean(profileFormError)}
                         />
-                        {profileError && (
-                          <p className="nokam-account__error" role="alert">
-                            {profileError}
-                          </p>
-                        )}
                       </div>
 
                       <div className="nokam-account__form-row">
@@ -459,6 +576,7 @@ export function AccountPage({
                           <select
                             id="nokam-profile-roast"
                             value={draftRoast}
+                            disabled={isSavingProfile}
                             onChange={(e) =>
                               setDraftRoast(e.target.value as PreferredRoast)
                             }
@@ -482,6 +600,7 @@ export function AccountPage({
                           <select
                             id="nokam-profile-brew"
                             value={draftBrewMethod}
+                            disabled={isSavingProfile}
                             onChange={(e) =>
                               setDraftBrewMethod(
                                 e.target.value as PreferredBrewMethod
@@ -508,8 +627,13 @@ export function AccountPage({
                         <input
                           id="nokam-profile-notes"
                           type="text"
+                          maxLength={PROFILE_TASTING_NOTE_MAX}
                           value={draftTastingNote}
-                          onChange={(e) => setDraftTastingNote(e.target.value)}
+                          disabled={isSavingProfile}
+                          onChange={(e) => {
+                            setDraftTastingNote(e.target.value);
+                            if (profileFormError) setProfileFormError(null);
+                          }}
                           placeholder="e.g., Bergamot, Caramel, Stone Fruit"
                           className="nokam-account__input"
                         />
@@ -519,22 +643,20 @@ export function AccountPage({
                         <button
                           type="submit"
                           className="nokam-btn nokam-btn--primary"
+                          disabled={isSavingProfile}
                         >
-                          Save Preferences
+                          {isSavingProfile ? 'Saving...' : 'Save Preferences'}
                         </button>
                         <button
                           type="button"
                           className="nokam-btn nokam-btn--secondary"
+                          disabled={isSavingProfile}
                           onClick={() => {
-                            setDraftFullName(currentAccount.fullName);
-                            setDraftRoast(currentAccount.preferredRoast);
-                            setDraftBrewMethod(
-                              currentAccount.preferredBrewMethod
-                            );
-                            setDraftTastingNote(
-                              currentAccount.tastingNotePreference
-                            );
-                            setProfileError(null);
+                            setDraftFullName(profile.fullName);
+                            setDraftRoast(profile.preferredRoast);
+                            setDraftBrewMethod(profile.preferredBrewMethod);
+                            setDraftTastingNote(profile.tastingNotePreference);
+                            setProfileFormError(null);
                             setIsEditingProfile(false);
                           }}
                         >
@@ -549,7 +671,7 @@ export function AccountPage({
                           Preferred Roast
                         </dt>
                         <dd className="nokam-account__dl-value">
-                          {currentAccount.preferredRoast}
+                          {profile.preferredRoast}
                         </dd>
                       </div>
                       <div className="nokam-account__dl-row">
@@ -557,16 +679,128 @@ export function AccountPage({
                           Brew Method
                         </dt>
                         <dd className="nokam-account__dl-value">
-                          {currentAccount.preferredBrewMethod}
+                          {profile.preferredBrewMethod}
                         </dd>
                       </div>
                       <div className="nokam-account__dl-row">
                         <dt className="nokam-account__dl-label">Cup Notes</dt>
                         <dd className="nokam-account__dl-value">
-                          {currentAccount.tastingNotePreference}
+                          {profile.tastingNotePreference}
                         </dd>
                       </div>
                     </dl>
+                  )}
+                </article>
+
+                {/* کارت تاریخچه سفارش‌های کاربر */}
+                <article
+                  className="nokam-account__panel"
+                  aria-labelledby="nokam-order-history-title"
+                >
+                  <div className="nokam-account__panel-head">
+                    <div>
+                      <p className="nokam-account__panel-kicker">
+                        PURCHASE HISTORY
+                      </p>
+                      <h2
+                        id="nokam-order-history-title"
+                        className="nokam-account__panel-title"
+                      >
+                        Order History
+                      </h2>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="nokam-account__text-action"
+                      disabled={isOrdersLoading}
+                      onClick={() => setOrdersReloadTick((tick) => tick + 1)}
+                    >
+                      {isOrdersLoading ? 'Refreshing...' : 'Refresh'}
+                    </button>
+                  </div>
+
+                  {isOrdersLoading && orders.length === 0 ? (
+                    <p
+                      className="nokam-account__aside-copy"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      Loading your orders...
+                    </p>
+                  ) : ordersError ? (
+                    <div className="nokam-account__form-error" role="alert">
+                      <AlertCircle
+                        size={16}
+                        strokeWidth={1.6}
+                        aria-hidden="true"
+                        className="nokam-account__inline-icon"
+                      />
+                      <span>{ordersError}</span>
+                    </div>
+                  ) : orders.length === 0 ? (
+                    <div className="nokam-orders-empty">
+                      <p className="nokam-account__aside-copy">
+                        You have not placed any orders yet.
+                      </p>
+                      <button
+                        type="button"
+                        className="nokam-account__text-action"
+                        onClick={onExploreShop}
+                      >
+                        Explore Coffee
+                      </button>
+                    </div>
+                  ) : (
+                    <ul className="nokam-order-list">
+                      {orders.map((order) => (
+                        <li key={order.id} className="nokam-order-card">
+                          <div className="nokam-order-card__head">
+                            <div>
+                              <p className="nokam-order-card__number">
+                                {order.orderNumber}
+                              </p>
+                              <p className="nokam-order-card__date">
+                                {formatOrderDate(order.createdAt)} ·{' '}
+                                {order.shippingCity}, {order.shippingProvince}
+                              </p>
+                            </div>
+                            <div className="nokam-order-card__meta">
+                              <span className="nokam-order-status">
+                                {formatOrderStatusLabel(order.status)}
+                              </span>
+                              <span className="nokam-order-card__total">
+                                {formatPrice(order.total)}
+                              </span>
+                            </div>
+                          </div>
+
+                          <ul className="nokam-order-card__items">
+                            {order.items.map((item) => (
+                              <li key={item.id} className="nokam-order-card__item">
+                                <span>
+                                  {item.productName} ({item.weight}) ×{' '}
+                                  {item.quantity}
+                                </span>
+                                <span>{formatPrice(item.totalPrice)}</span>
+                              </li>
+                            ))}
+                          </ul>
+
+                          <div className="nokam-order-card__totals">
+                            <span>
+                              Subtotal: {formatPrice(order.subtotal)}
+                            </span>
+                            <span>
+                              Shipping:{' '}
+                              {order.shippingCost === 0
+                                ? 'Free'
+                                : formatPrice(order.shippingCost)}
+                            </span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
                   )}
                 </article>
               </div>
@@ -637,15 +871,57 @@ export function AccountPage({
                 </div>
 
                 <div className="nokam-account__demo-note" role="note">
-                  <Info size={16} strokeWidth={1.6} aria-hidden="true" />
+                  <ShieldCheck size={16} strokeWidth={1.6} aria-hidden="true" />
                   <p>
-                    Simulated frontend demo only. No real account is created and
-                    passwords are never stored — profile details and active
-                    session state stay only in your browser’s{' '}
-                    <code>localStorage</code>.
+                    Signed in securely. Your email address and account role are
+                    managed server-side and cannot be changed from this form.
                   </p>
                 </div>
               </aside>
+            </div>
+          </div>
+        ) : user && !profile ? (
+          /* وضعیت احراز هویت موفق ولی شکست یا بارگذاری در دریافت ردیف profiles */
+          <div className="nokam-account__panel nokam-account__profile-fallback">
+            <p className="nokam-account__panel-kicker">MEMBER PROFILE</p>
+            <h1 id="nokam-account-heading" className="nokam-account__heading">
+              {isProfileLoading
+                ? 'Loading your profile...'
+                : 'Profile unavailable'}
+            </h1>
+            <p className="nokam-account__supporting">
+              {isProfileLoading
+                ? 'Fetching your member details from your NOKAM account.'
+                : profileError ??
+                  'You are signed in, but we could not load your profile details.'}
+            </p>
+            {signOutError && (
+              <div
+                className="nokam-account__form-error nokam-account__dash-alert"
+                role="alert"
+              >
+                {signOutError}
+              </div>
+            )}
+            <div className="nokam-account__edit-actions">
+              <button
+                type="button"
+                className="nokam-btn nokam-btn--primary"
+                disabled={isProfileLoading}
+                onClick={refreshProfile}
+              >
+                <RefreshCw size={16} strokeWidth={1.6} aria-hidden="true" />
+                <span>{isProfileLoading ? 'Retrying...' : 'Retry'}</span>
+              </button>
+              <button
+                type="button"
+                className="nokam-btn nokam-btn--secondary"
+                disabled={isSigningOut}
+                onClick={() => void handleSignOutClick()}
+              >
+                <LogOut size={16} strokeWidth={1.6} aria-hidden="true" />
+                <span>{isSigningOut ? 'Signing Out...' : 'Sign Out'}</span>
+              </button>
             </div>
           </div>
         ) : (
@@ -653,19 +929,19 @@ export function AccountPage({
           <div className="nokam-account__auth-layout">
             {/* ستون ادیتوریال چپ */}
             <div className="nokam-account__editorial">
-              <p className="nokam-account__eyebrow">SIMULATED ACCOUNT DEMO</p>
+              <p className="nokam-account__eyebrow">MEMBER ACCOUNT</p>
               <h1
                 id="nokam-account-heading"
                 className="nokam-account__heading"
               >
                 {authMode === 'signin'
                   ? 'Welcome back to the roastery.'
-                  : 'Create your NOKAM profile.'}
+                  : 'Create your NOKAM account.'}
               </h1>
               <p className="nokam-account__supporting">
                 {authMode === 'signin'
-                  ? 'Preview the member profile with simulated sign-in — no real authentication or server account is used.'
-                  : 'Set up a simulated local profile to preview roast preferences and bag continuity in your browser.'}
+                  ? 'Sign in with your email and password to view your profile and saved roasting preferences.'
+                  : 'Register with your email address to keep your preferred roast level, brew method, and tasting profile synced.'}
               </p>
 
               <ul className="nokam-account__highlights">
@@ -674,18 +950,17 @@ export function AccountPage({
                     Saved Roast Preferences
                   </span>
                   <span className="nokam-account__highlight-copy">
-                    Store your preferred roast development, brew method, and
-                    favorite tasting notes locally.
+                    Keep your preferred roast development, brew method, and
+                    favorite tasting notes stored with your account.
                   </span>
                 </li>
                 <li className="nokam-account__highlight-item">
                   <span className="nokam-account__highlight-title">
-                    Simulated Frontend Preview
+                    Persistent Secure Sessions
                   </span>
                   <span className="nokam-account__highlight-copy">
-                    Authentication is simulated only — no real account is
-                    created, passwords are never saved, and profile data stays
-                    in browser <code>localStorage</code> with no backend.
+                    Authentication is managed with encrypted sessions. Your
+                    password is never stored in browser storage.
                   </span>
                 </li>
               </ul>
@@ -693,6 +968,24 @@ export function AccountPage({
 
             {/* کارت تعاملی ورود / ثبت‌نام در ستون راست */}
             <div className="nokam-account__card">
+              {!isConfigured && (
+                <div
+                  className="nokam-account__form-error nokam-account__dash-alert"
+                  role="alert"
+                >
+                  <AlertCircle
+                    size={16}
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                    className="nokam-account__inline-icon"
+                  />
+                  <span>
+                    {configError ??
+                      'Authentication is currently unavailable because environment variables are missing.'}
+                  </span>
+                </div>
+              )}
+
               <div
                 className="nokam-account__tabs"
                 role="tablist"
@@ -706,6 +999,7 @@ export function AccountPage({
                   tabIndex={authMode === 'signin' ? 0 : -1}
                   aria-selected={authMode === 'signin'}
                   aria-controls="nokam-panel-signin"
+                  disabled={isSigningIn || isRegistering}
                   className={`nokam-account__tab ${
                     authMode === 'signin' ? 'nokam-account__tab--active' : ''
                   }`}
@@ -722,6 +1016,7 @@ export function AccountPage({
                   tabIndex={authMode === 'register' ? 0 : -1}
                   aria-selected={authMode === 'register'}
                   aria-controls="nokam-panel-register"
+                  disabled={isSigningIn || isRegistering}
                   className={`nokam-account__tab ${
                     authMode === 'register' ? 'nokam-account__tab--active' : ''
                   }`}
@@ -750,435 +1045,415 @@ export function AccountPage({
                 hidden={authMode !== 'signin'}
                 className="nokam-account__tabpanel"
               >
-                  <form
-                    className="nokam-account__form"
-                    onSubmit={handleSignInSubmit}
-                    noValidate
-                  >
-                    {signInErrors.form && (
-                      <div className="nokam-account__form-error" role="alert">
-                        {signInErrors.form}
-                      </div>
-                    )}
+                <form
+                  className="nokam-account__form"
+                  onSubmit={(event) => void handleSignInSubmit(event)}
+                  noValidate
+                >
+                  {signInErrors.form && (
+                    <div className="nokam-account__form-error" role="alert">
+                      {signInErrors.form}
+                    </div>
+                  )}
 
-                    <div className="nokam-account__field">
-                      <label
-                        htmlFor="nokam-signin-email"
-                        className="nokam-account__label"
+                  <div className="nokam-account__field">
+                    <label
+                      htmlFor="nokam-signin-email"
+                      className="nokam-account__label"
+                    >
+                      Email Address
+                    </label>
+                    <input
+                      id="nokam-signin-email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      value={signInEmail}
+                      disabled={isSigningIn || !isConfigured}
+                      onChange={(e) => {
+                        setSignInEmail(e.target.value);
+                        if (signInErrors.email || signInErrors.form) {
+                          setSignInErrors((prev) => ({
+                            ...prev,
+                            email: undefined,
+                            form: undefined,
+                          }));
+                        }
+                      }}
+                      aria-invalid={Boolean(signInErrors.email)}
+                      aria-describedby={
+                        signInErrors.email
+                          ? 'nokam-signin-email-error'
+                          : undefined
+                      }
+                      className="nokam-account__input"
+                    />
+                    {signInErrors.email && (
+                      <p
+                        id="nokam-signin-email-error"
+                        className="nokam-account__error"
+                        role="alert"
                       >
-                        Email Address
-                      </label>
+                        {signInErrors.email}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="nokam-account__field">
+                    <label
+                      htmlFor="nokam-signin-password"
+                      className="nokam-account__label"
+                    >
+                      Password
+                    </label>
+                    <div className="nokam-account__password-wrap">
                       <input
-                        id="nokam-signin-email"
-                        type="email"
-                        autoComplete="email"
-                        placeholder="you@example.com"
-                        value={signInEmail}
+                        id="nokam-signin-password"
+                        type={showSignInPassword ? 'text' : 'password'}
+                        autoComplete="current-password"
+                        placeholder="Enter your password"
+                        value={signInPassword}
+                        disabled={isSigningIn || !isConfigured}
                         onChange={(e) => {
-                          setSignInEmail(e.target.value);
-                          if (signInErrors.email || signInErrors.form) {
+                          setSignInPassword(e.target.value);
+                          if (signInErrors.password || signInErrors.form) {
                             setSignInErrors((prev) => ({
                               ...prev,
-                              email: undefined,
+                              password: undefined,
                               form: undefined,
                             }));
                           }
                         }}
-                        aria-invalid={Boolean(signInErrors.email)}
+                        aria-invalid={Boolean(signInErrors.password)}
                         aria-describedby={
-                          signInErrors.email
-                            ? 'nokam-signin-email-error'
+                          signInErrors.password
+                            ? 'nokam-signin-password-error'
                             : undefined
                         }
-                        className="nokam-account__input"
+                        className="nokam-account__input nokam-account__input--password"
                       />
-                      {signInErrors.email && (
-                        <p
-                          id="nokam-signin-email-error"
-                          className="nokam-account__error"
-                          role="alert"
-                        >
-                          {signInErrors.email}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="nokam-account__field">
-                      <label
-                        htmlFor="nokam-signin-password"
-                        className="nokam-account__label"
-                      >
-                        Password
-                      </label>
-                      <div className="nokam-account__password-wrap">
-                        <input
-                          id="nokam-signin-password"
-                          type={showSignInPassword ? 'text' : 'password'}
-                          autoComplete="current-password"
-                          placeholder="Enter your password"
-                          value={signInPassword}
-                          onChange={(e) => {
-                            setSignInPassword(e.target.value);
-                            if (signInErrors.password || signInErrors.form) {
-                              setSignInErrors((prev) => ({
-                                ...prev,
-                                password: undefined,
-                                form: undefined,
-                              }));
-                            }
-                          }}
-                          aria-invalid={Boolean(signInErrors.password)}
-                          aria-describedby={
-                            signInErrors.password
-                              ? 'nokam-signin-password-error'
-                              : undefined
-                          }
-                          className="nokam-account__input nokam-account__input--password"
-                        />
-                        <button
-                          type="button"
-                          className="nokam-account__pw-toggle"
-                          aria-label={
-                            showSignInPassword
-                              ? 'Hide password'
-                              : 'Show password'
-                          }
-                          aria-pressed={showSignInPassword}
-                          onClick={() =>
-                            setShowSignInPassword((prev) => !prev)
-                          }
-                        >
-                          {showSignInPassword ? (
-                            <EyeOff
-                              size={17}
-                              strokeWidth={1.6}
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <Eye
-                              size={17}
-                              strokeWidth={1.6}
-                              aria-hidden="true"
-                            />
-                          )}
-                        </button>
-                      </div>
-                      {signInErrors.password && (
-                        <p
-                          id="nokam-signin-password-error"
-                          className="nokam-account__error"
-                          role="alert"
-                        >
-                          {signInErrors.password}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="nokam-account__options-row">
-                      <label className="nokam-account__checkbox-label">
-                        <input
-                          type="checkbox"
-                          checked={rememberMe}
-                          onChange={(e) => setRememberMe(e.target.checked)}
-                          className="nokam-account__checkbox"
-                        />
-                        <span>Remember me</span>
-                      </label>
-
                       <button
                         type="button"
-                        className="nokam-account__forgot-link"
-                        aria-expanded={forgotPasswordOpen}
-                        onClick={() =>
-                          setForgotPasswordOpen((prev) => !prev)
+                        className="nokam-account__pw-toggle"
+                        disabled={isSigningIn || !isConfigured}
+                        aria-label={
+                          showSignInPassword ? 'Hide password' : 'Show password'
                         }
+                        aria-pressed={showSignInPassword}
+                        onClick={() => setShowSignInPassword((prev) => !prev)}
                       >
-                        Forgot password?
+                        {showSignInPassword ? (
+                          <EyeOff
+                            size={17}
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Eye
+                            size={17}
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                          />
+                        )}
                       </button>
                     </div>
-
-                    {forgotPasswordOpen && (
-                      <div className="nokam-account__help-box" role="note">
-                        <p>
-                          Simulated demo only — there is no authentication or
-                          email recovery server, and passwords are never stored.
-                          Sign in with the sample profile{' '}
-                          <strong>{PRE_SEEDED_DEMO_ACCOUNT.email}</strong> using
-                          any 6+ character demo password, or create a new local
-                          profile.
-                        </p>
-                      </div>
-                    )}
-
-                    <button
-                      type="submit"
-                      className="nokam-btn nokam-btn--primary nokam-account__submit"
-                    >
-                      Sign In
-                    </button>
-                  </form>
-
-                  <div className="nokam-account__demo-helper">
-                    <span className="nokam-account__demo-helper-text">
-                      Simulated demo only — passwords are never stored or verified:
-                    </span>
-                    <button
-                      type="button"
-                      className="nokam-account__text-action"
-                      onClick={handleFillDemoMember}
-                    >
-                      Fill Demo Profile
-                    </button>
-                  </div>
-                </div>
-                <div
-                  id="nokam-panel-register"
-                  role="tabpanel"
-                  aria-labelledby="nokam-tab-register"
-                  hidden={authMode !== 'register'}
-                  className="nokam-account__tabpanel"
-                >
-                  <form
-                    className="nokam-account__form"
-                    onSubmit={handleRegisterSubmit}
-                    noValidate
-                  >
-                    {regErrors.form && (
-                      <div className="nokam-account__form-error" role="alert">
-                        {regErrors.form}
-                      </div>
-                    )}
-
-                    <div className="nokam-account__field">
-                      <label
-                        htmlFor="nokam-reg-name"
-                        className="nokam-account__label"
+                    {signInErrors.password && (
+                      <p
+                        id="nokam-signin-password-error"
+                        className="nokam-account__error"
+                        role="alert"
                       >
-                        Full Name
-                      </label>
+                        {signInErrors.password}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="nokam-account__options-row">
+                    <label className="nokam-account__checkbox-label">
                       <input
-                        id="nokam-reg-name"
-                        type="text"
-                        autoComplete="name"
-                        placeholder="Clara Vance"
-                        value={regName}
+                        type="checkbox"
+                        checked={rememberMe}
+                        disabled={isSigningIn || !isConfigured}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="nokam-account__checkbox"
+                      />
+                      <span>Remember my email</span>
+                    </label>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="nokam-btn nokam-btn--primary nokam-account__submit"
+                    disabled={isSigningIn || !isConfigured}
+                  >
+                    {isSigningIn ? 'Signing In...' : 'Sign In'}
+                  </button>
+                </form>
+
+                <div className="nokam-account__demo-helper">
+                  <span className="nokam-account__demo-helper-text">
+                    Password recovery is not enabled in this phase.
+                  </span>
+                </div>
+              </div>
+
+              <div
+                id="nokam-panel-register"
+                role="tabpanel"
+                aria-labelledby="nokam-tab-register"
+                hidden={authMode !== 'register'}
+                className="nokam-account__tabpanel"
+              >
+                <form
+                  className="nokam-account__form"
+                  onSubmit={(event) => void handleRegisterSubmit(event)}
+                  noValidate
+                >
+                  {regErrors.form && (
+                    <div className="nokam-account__form-error" role="alert">
+                      {regErrors.form}
+                    </div>
+                  )}
+
+                  <div className="nokam-account__field">
+                    <label
+                      htmlFor="nokam-reg-name"
+                      className="nokam-account__label"
+                    >
+                      Full Name
+                    </label>
+                    <input
+                      id="nokam-reg-name"
+                      type="text"
+                      autoComplete="name"
+                      maxLength={PROFILE_FULL_NAME_MAX}
+                      placeholder="Clara Vance"
+                      value={regName}
+                      disabled={isRegistering || !isConfigured}
+                      onChange={(e) => {
+                        setRegName(e.target.value);
+                        if (regErrors.fullName || regErrors.form) {
+                          setRegErrors((prev) => ({
+                            ...prev,
+                            fullName: undefined,
+                            form: undefined,
+                          }));
+                        }
+                      }}
+                      aria-invalid={Boolean(regErrors.fullName)}
+                      aria-describedby={
+                        regErrors.fullName ? 'nokam-reg-name-error' : undefined
+                      }
+                      className="nokam-account__input"
+                    />
+                    {regErrors.fullName && (
+                      <p
+                        id="nokam-reg-name-error"
+                        className="nokam-account__error"
+                        role="alert"
+                      >
+                        {regErrors.fullName}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="nokam-account__field">
+                    <label
+                      htmlFor="nokam-reg-email"
+                      className="nokam-account__label"
+                    >
+                      Email Address
+                    </label>
+                    <input
+                      id="nokam-reg-email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      value={regEmail}
+                      disabled={isRegistering || !isConfigured}
+                      onChange={(e) => {
+                        setRegEmail(e.target.value);
+                        if (regErrors.email || regErrors.form) {
+                          setRegErrors((prev) => ({
+                            ...prev,
+                            email: undefined,
+                            form: undefined,
+                          }));
+                        }
+                      }}
+                      aria-invalid={Boolean(regErrors.email)}
+                      aria-describedby={
+                        regErrors.email ? 'nokam-reg-email-error' : undefined
+                      }
+                      className="nokam-account__input"
+                    />
+                    {regErrors.email && (
+                      <p
+                        id="nokam-reg-email-error"
+                        className="nokam-account__error"
+                        role="alert"
+                      >
+                        {regErrors.email}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="nokam-account__field">
+                    <label
+                      htmlFor="nokam-reg-password"
+                      className="nokam-account__label"
+                    >
+                      Password
+                    </label>
+                    <div className="nokam-account__password-wrap">
+                      <input
+                        id="nokam-reg-password"
+                        type={showRegPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        placeholder="Minimum 8 characters"
+                        value={regPassword}
+                        disabled={isRegistering || !isConfigured}
                         onChange={(e) => {
-                          setRegName(e.target.value);
-                          if (regErrors.fullName) {
+                          setRegPassword(e.target.value);
+                          if (regErrors.password || regErrors.form) {
                             setRegErrors((prev) => ({
                               ...prev,
-                              fullName: undefined,
+                              password: undefined,
+                              form: undefined,
                             }));
                           }
                         }}
-                        aria-invalid={Boolean(regErrors.fullName)}
+                        aria-invalid={Boolean(regErrors.password)}
                         aria-describedby={
-                          regErrors.fullName
-                            ? 'nokam-reg-name-error'
+                          regErrors.password
+                            ? 'nokam-reg-password-error'
                             : undefined
                         }
-                        className="nokam-account__input"
+                        className="nokam-account__input nokam-account__input--password"
                       />
-                      {regErrors.fullName && (
-                        <p
-                          id="nokam-reg-name-error"
-                          className="nokam-account__error"
-                          role="alert"
-                        >
-                          {regErrors.fullName}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="nokam-account__field">
-                      <label
-                        htmlFor="nokam-reg-email"
-                        className="nokam-account__label"
+                      <button
+                        type="button"
+                        className="nokam-account__pw-toggle"
+                        disabled={isRegistering || !isConfigured}
+                        aria-label={
+                          showRegPassword ? 'Hide password' : 'Show password'
+                        }
+                        aria-pressed={showRegPassword}
+                        onClick={() => setShowRegPassword((prev) => !prev)}
                       >
-                        Email Address
-                      </label>
+                        {showRegPassword ? (
+                          <EyeOff
+                            size={17}
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Eye
+                            size={17}
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    </div>
+                    {regErrors.password && (
+                      <p
+                        id="nokam-reg-password-error"
+                        className="nokam-account__error"
+                        role="alert"
+                      >
+                        {regErrors.password}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="nokam-account__field">
+                    <label
+                      htmlFor="nokam-reg-confirm-password"
+                      className="nokam-account__label"
+                    >
+                      Confirm Password
+                    </label>
+                    <div className="nokam-account__password-wrap">
                       <input
-                        id="nokam-reg-email"
-                        type="email"
-                        autoComplete="email"
-                        placeholder="you@example.com"
-                        value={regEmail}
+                        id="nokam-reg-confirm-password"
+                        type={showRegConfirm ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        placeholder="Re-enter your password"
+                        value={regConfirmPassword}
+                        disabled={isRegistering || !isConfigured}
                         onChange={(e) => {
-                          setRegEmail(e.target.value);
-                          if (regErrors.email) {
+                          setRegConfirmPassword(e.target.value);
+                          if (regErrors.confirmPassword || regErrors.form) {
                             setRegErrors((prev) => ({
                               ...prev,
-                              email: undefined,
+                              confirmPassword: undefined,
+                              form: undefined,
                             }));
                           }
                         }}
-                        aria-invalid={Boolean(regErrors.email)}
+                        aria-invalid={Boolean(regErrors.confirmPassword)}
                         aria-describedby={
-                          regErrors.email ? 'nokam-reg-email-error' : undefined
+                          regErrors.confirmPassword
+                            ? 'nokam-reg-confirm-error'
+                            : undefined
                         }
-                        className="nokam-account__input"
+                        className="nokam-account__input nokam-account__input--password"
                       />
-                      {regErrors.email && (
-                        <p
-                          id="nokam-reg-email-error"
-                          className="nokam-account__error"
-                          role="alert"
-                        >
-                          {regErrors.email}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="nokam-account__field">
-                      <label
-                        htmlFor="nokam-reg-password"
-                        className="nokam-account__label"
+                      <button
+                        type="button"
+                        className="nokam-account__pw-toggle"
+                        disabled={isRegistering || !isConfigured}
+                        aria-label={
+                          showRegConfirm
+                            ? 'Hide confirm password'
+                            : 'Show confirm password'
+                        }
+                        aria-pressed={showRegConfirm}
+                        onClick={() => setShowRegConfirm((prev) => !prev)}
                       >
-                        Password
-                      </label>
-                      <div className="nokam-account__password-wrap">
-                        <input
-                          id="nokam-reg-password"
-                          type={showRegPassword ? 'text' : 'password'}
-                          autoComplete="new-password"
-                          placeholder="Minimum 8 characters"
-                          value={regPassword}
-                          onChange={(e) => {
-                            setRegPassword(e.target.value);
-                            if (regErrors.password) {
-                              setRegErrors((prev) => ({
-                                ...prev,
-                                password: undefined,
-                              }));
-                            }
-                          }}
-                          aria-invalid={Boolean(regErrors.password)}
-                          aria-describedby={
-                            regErrors.password
-                              ? 'nokam-reg-password-error'
-                              : undefined
-                          }
-                          className="nokam-account__input nokam-account__input--password"
-                        />
-                        <button
-                          type="button"
-                          className="nokam-account__pw-toggle"
-                          aria-label={
-                            showRegPassword ? 'Hide password' : 'Show password'
-                          }
-                          aria-pressed={showRegPassword}
-                          onClick={() => setShowRegPassword((prev) => !prev)}
-                        >
-                          {showRegPassword ? (
-                            <EyeOff
-                              size={17}
-                              strokeWidth={1.6}
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <Eye
-                              size={17}
-                              strokeWidth={1.6}
-                              aria-hidden="true"
-                            />
-                          )}
-                        </button>
-                      </div>
-                      {regErrors.password && (
-                        <p
-                          id="nokam-reg-password-error"
-                          className="nokam-account__error"
-                          role="alert"
-                        >
-                          {regErrors.password}
-                        </p>
-                      )}
+                        {showRegConfirm ? (
+                          <EyeOff
+                            size={17}
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Eye
+                            size={17}
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
                     </div>
-
-                    <div className="nokam-account__field">
-                      <label
-                        htmlFor="nokam-reg-confirm-password"
-                        className="nokam-account__label"
+                    {regErrors.confirmPassword && (
+                      <p
+                        id="nokam-reg-confirm-error"
+                        className="nokam-account__error"
+                        role="alert"
                       >
-                        Confirm Password
-                      </label>
-                      <div className="nokam-account__password-wrap">
-                        <input
-                          id="nokam-reg-confirm-password"
-                          type={showRegConfirm ? 'text' : 'password'}
-                          autoComplete="new-password"
-                          placeholder="Re-enter your password"
-                          value={regConfirmPassword}
-                          onChange={(e) => {
-                            setRegConfirmPassword(e.target.value);
-                            if (regErrors.confirmPassword) {
-                              setRegErrors((prev) => ({
-                                ...prev,
-                                confirmPassword: undefined,
-                              }));
-                            }
-                          }}
-                          aria-invalid={Boolean(regErrors.confirmPassword)}
-                          aria-describedby={
-                            regErrors.confirmPassword
-                              ? 'nokam-reg-confirm-error'
-                              : undefined
-                          }
-                          className="nokam-account__input nokam-account__input--password"
-                        />
-                        <button
-                          type="button"
-                          className="nokam-account__pw-toggle"
-                          aria-label={
-                            showRegConfirm
-                              ? 'Hide confirm password'
-                              : 'Show confirm password'
-                          }
-                          aria-pressed={showRegConfirm}
-                          onClick={() => setShowRegConfirm((prev) => !prev)}
-                        >
-                          {showRegConfirm ? (
-                            <EyeOff
-                              size={17}
-                              strokeWidth={1.6}
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <Eye
-                              size={17}
-                              strokeWidth={1.6}
-                              aria-hidden="true"
-                            />
-                          )}
-                        </button>
-                      </div>
-                      {regErrors.confirmPassword && (
-                        <p
-                          id="nokam-reg-confirm-error"
-                          className="nokam-account__error"
-                          role="alert"
-                        >
-                          {regErrors.confirmPassword}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="nokam-account__help-box" role="note">
-                      <p>
-                        Simulated frontend preview only — no real account is
-                        created, and your password is validated for form demo
-                        purposes without being saved or sent to any server.
+                        {regErrors.confirmPassword}
                       </p>
-                    </div>
+                    )}
+                  </div>
 
-                    <button
-                      type="submit"
-                      className="nokam-btn nokam-btn--primary nokam-account__submit"
-                    >
-                      Create Account
-                    </button>
-                  </form>
-                </div>
+                  <div className="nokam-account__help-box" role="note">
+                    <p>
+                      If email confirmation is enabled on your account, you will
+                      receive a verification link before your first sign-in.
+                    </p>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="nokam-btn nokam-btn--primary nokam-account__submit"
+                    disabled={isRegistering || !isConfigured}
+                  >
+                    {isRegistering ? 'Creating Account...' : 'Create Account'}
+                  </button>
+                </form>
+              </div>
             </div>
           </div>
         )}

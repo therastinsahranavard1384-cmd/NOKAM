@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   Coffee,
+  Info,
   Minus,
   Plus,
+  RefreshCw,
   ShoppingBag,
   Trash2,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import {
   formatPrice,
   getBagItemKey,
@@ -14,6 +19,10 @@ import {
   type CoffeeWeightLabel,
   type ShopProduct,
 } from '../data/shopCoffees';
+import {
+  ESTIMATED_FREE_SHIPPING_THRESHOLD,
+  estimateShippingCost,
+} from '../lib/orderApi';
 
 /** مشخصات ورودی صفحه اختصاصی سبد خرید */
 interface ShoppingBagPageProps {
@@ -27,12 +36,13 @@ interface ShoppingBagPageProps {
   onClearBag: () => void;
   onContinueShopping: () => void;
   onSelectProduct: (product: ShopProduct) => void;
+  onProceedToCheckout: () => void;
+  onOpenAccount: () => void;
 }
 
 /**
  * صفحه اختصاصی سبد خرید NOKAM Coffee Roasters با چیدمان ادیتوریال:
- * نمایش اقلام همراه وزن و قیمت واحد، تغییر تعداد، حذف محصول، محاسبه آنی جمع کل
- * و حالت سبد خالی با دکمه بازگشت به فروشگاه.
+ * همگام با سبد مهمان (localStorage) و سبد پایدار کاربران لاگین‌شده (Supabase cart_items).
  */
 export function ShoppingBagPage({
   items,
@@ -41,22 +51,43 @@ export function ShoppingBagPage({
   onClearBag,
   onContinueShopping,
   onSelectProduct,
+  onProceedToCheckout,
+  onOpenAccount,
 }: ShoppingBagPageProps) {
+  const { user } = useAuth();
+  const {
+    isCartLoading,
+    isSyncing,
+    cartError,
+    cartNotice,
+    clearCartNotice,
+    refreshCart,
+  } = useCart();
+
   const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
-  const [checkoutNoticeVisible, setCheckoutNoticeVisible] = useState(false);
+  const [guestPromptVisible, setGuestPromptVisible] = useState(false);
 
   const totalCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = items.reduce(
     (sum, item) => sum + item.weightOption.price * item.quantity,
     0
   );
+  const estimatedShipping = estimateShippingCost(subtotal);
+  const estimatedTotal = subtotal + estimatedShipping;
 
-  // پنهان کردن پیام پیش‌نمایش تسویه هنگام تغییر یا خالی شدن سبد
   useEffect(() => {
-    if (items.length === 0) {
-      setCheckoutNoticeVisible(false);
+    if (items.length === 0 || user) {
+      setGuestPromptVisible(false);
     }
-  }, [items.length]);
+  }, [items.length, user]);
+
+  const handleCheckoutClick = () => {
+    if (!user) {
+      setGuestPromptVisible(true);
+      return;
+    }
+    onProceedToCheckout();
+  };
 
   return (
     <section
@@ -98,7 +129,9 @@ export function ShoppingBagPage({
 
         {/* سرصفحه صفحه سبد خرید */}
         <header className="nokam-bag-page__header">
-          <p className="nokam-bag-page__eyebrow">YOUR SELECTION</p>
+          <p className="nokam-bag-page__eyebrow">
+            {user ? 'SYNCED WITH YOUR ACCOUNT' : 'YOUR SELECTION'}
+          </p>
           <div className="nokam-bag-page__title-row">
             <h1 id="nokam-bag-heading" className="nokam-bag-page__heading">
               Shopping Bag
@@ -106,13 +139,68 @@ export function ShoppingBagPage({
             {totalCount > 0 && (
               <span className="nokam-bag-page__count" aria-live="polite">
                 {totalCount} {totalCount === 1 ? 'item' : 'items'}
+                {isSyncing ? ' · Saving...' : ''}
               </span>
             )}
           </div>
         </header>
 
-        {/* حالت سبد خرید خالی یا نمایش اقلام و خلاصه سفارش */}
-        {items.length === 0 ? (
+        {cartNotice && (
+          <div
+            className="nokam-account__inline-status nokam-bag-page__status"
+            role="status"
+            aria-live="polite"
+          >
+            <Info size={16} strokeWidth={1.6} aria-hidden="true" />
+            <span>{cartNotice}</span>
+            <button
+              type="button"
+              className="nokam-account__text-action nokam-bag-page__dismiss"
+              onClick={clearCartNotice}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {cartError && (
+          <div
+            className="nokam-account__form-error nokam-bag-page__status"
+            role="alert"
+          >
+            <AlertCircle
+              size={16}
+              strokeWidth={1.6}
+              aria-hidden="true"
+              className="nokam-account__inline-icon"
+            />
+            <span>{cartError}</span>
+            <button
+              type="button"
+              className="nokam-account__text-action nokam-bag-page__dismiss"
+              onClick={() => void refreshCart()}
+            >
+              <RefreshCw size={13} strokeWidth={1.7} aria-hidden="true" />
+              <span>Retry</span>
+            </button>
+          </div>
+        )}
+
+        {/* وضعیت بارگذاری اولیه سبد حساب کاربری */}
+        {isCartLoading && items.length === 0 ? (
+          <div className="nokam-bag-empty" role="status" aria-live="polite">
+            <ShoppingBag
+              size={30}
+              strokeWidth={1.35}
+              className="nokam-bag-empty__icon"
+              aria-hidden="true"
+            />
+            <h2 className="nokam-bag-empty__title">Loading your bag...</h2>
+            <p className="nokam-bag-empty__copy">
+              Syncing your selected roasts with your NOKAM account.
+            </p>
+          </div>
+        ) : items.length === 0 ? (
           <div className="nokam-bag-empty">
             <ShoppingBag
               size={30}
@@ -151,6 +239,12 @@ export function ShoppingBagPage({
                   const itemKey = getBagItemKey(product.id, weightOption.label);
                   const hasImgError = Boolean(imageErrors[itemKey]);
                   const lineTotal = weightOption.price * quantity;
+                  const lowStock =
+                    typeof weightOption.stock === 'number' &&
+                    weightOption.stock <= 5;
+                  const outOfStock =
+                    typeof weightOption.stock === 'number' &&
+                    weightOption.stock <= 0;
 
                   return (
                     <li key={itemKey} className="nokam-bag-row">
@@ -220,9 +314,20 @@ export function ShoppingBagPage({
                             </span>
                           </p>
 
+                          {outOfStock ? (
+                            <p className="nokam-account__error">
+                              Currently out of stock. Remove to proceed.
+                            </p>
+                          ) : lowStock ? (
+                            <p className="nokam-bag-row__stock-note">
+                              Only {weightOption.stock} left in stock
+                            </p>
+                          ) : null}
+
                           <button
                             type="button"
                             className="nokam-bag-row__remove"
+                            disabled={isSyncing}
                             aria-label={`Remove ${product.name} (${weightOption.label}) from bag`}
                             onClick={() =>
                               onRemoveItem(product.id, weightOption.label)
@@ -248,7 +353,7 @@ export function ShoppingBagPage({
                             type="button"
                             className="nokam-qty-stepper__btn"
                             aria-label={`Decrease quantity for ${product.name} (${weightOption.label})`}
-                            disabled={quantity <= 1}
+                            disabled={quantity <= 1 || isSyncing}
                             onClick={() =>
                               onUpdateQuantity(
                                 product.id,
@@ -273,7 +378,7 @@ export function ShoppingBagPage({
                             type="button"
                             className="nokam-qty-stepper__btn"
                             aria-label={`Increase quantity for ${product.name} (${weightOption.label})`}
-                            disabled={quantity >= 20}
+                            disabled={quantity >= 20 || isSyncing}
                             onClick={() =>
                               onUpdateQuantity(
                                 product.id,
@@ -320,6 +425,7 @@ export function ShoppingBagPage({
                 <button
                   type="button"
                   className="nokam-bag-page__clear-link"
+                  disabled={isSyncing}
                   onClick={onClearBag}
                 >
                   Clear Bag
@@ -327,11 +433,8 @@ export function ShoppingBagPage({
               </div>
             </div>
 
-            {/* ستون راست: خلاصه سفارش و جمع کل */}
-            <aside
-              className="nokam-bag-summary"
-              aria-label="Order summary"
-            >
+            {/* ستون راست: خلاصه سفارش و انتقال به Checkout */}
+            <aside className="nokam-bag-summary" aria-label="Order summary">
               <h2 className="nokam-bag-summary__heading">Order Summary</h2>
 
               <dl className="nokam-bag-summary__rows">
@@ -344,9 +447,13 @@ export function ShoppingBagPage({
                   </dd>
                 </div>
                 <div className="nokam-bag-summary__row">
-                  <dt className="nokam-bag-summary__label">Shipping</dt>
-                  <dd className="nokam-bag-summary__muted">
-                    Calculated at checkout
+                  <dt className="nokam-bag-summary__label">
+                    Estimated Shipping
+                  </dt>
+                  <dd className="nokam-bag-summary__value">
+                    {estimatedShipping === 0
+                      ? 'Free'
+                      : formatPrice(estimatedShipping)}
                   </dd>
                 </div>
               </dl>
@@ -356,27 +463,28 @@ export function ShoppingBagPage({
                   Estimated Total
                 </span>
                 <span className="nokam-bag-summary__total-value">
-                  {formatPrice(subtotal)}
+                  {formatPrice(estimatedTotal)}
                 </span>
               </div>
 
               <p className="nokam-bag-summary__note">
-                Roasted fresh in small batches. Taxes and shipping are confirmed
-                prior to payment.
+                Free standard shipping on orders of{' '}
+                {formatPrice(ESTIMATED_FREE_SHIPPING_THRESHOLD)} or more. Final
+                totals and stock are verified on the server when you place your
+                order.
               </p>
 
-              {checkoutNoticeVisible && (
+              {guestPromptVisible && !user && (
                 <div
                   className="nokam-bag-drawer__checkout-note"
                   role="status"
                   aria-live="polite"
                 >
-                  <Coffee size={16} strokeWidth={1.6} aria-hidden="true" />
+                  <Info size={16} strokeWidth={1.6} aria-hidden="true" />
                   <p>
-                    Storefront preview — payment processing is not connected yet.
-                    Your selection ({totalCount}{' '}
-                    {totalCount === 1 ? 'bag' : 'bags'}, {formatPrice(subtotal)})
-                    remains saved in your bag.
+                    Please sign in or create an account to complete checkout.
+                    Your current bag items will automatically merge into your
+                    account.
                   </p>
                 </div>
               )}
@@ -385,10 +493,22 @@ export function ShoppingBagPage({
                 <button
                   type="button"
                   className="nokam-btn nokam-btn--primary nokam-bag-summary__checkout"
-                  onClick={() => setCheckoutNoticeVisible(true)}
+                  disabled={isSyncing}
+                  onClick={handleCheckoutClick}
                 >
-                  Continue to Checkout
+                  {user ? 'Continue to Checkout' : 'Continue to Checkout'}
                 </button>
+
+                {guestPromptVisible && !user && (
+                  <button
+                    type="button"
+                    className="nokam-btn nokam-btn--secondary nokam-bag-summary__continue"
+                    onClick={onOpenAccount}
+                  >
+                    Sign In or Create Account
+                  </button>
+                )}
+
                 <a
                   href="#shop"
                   className="nokam-btn nokam-btn--secondary nokam-bag-summary__continue"

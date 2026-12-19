@@ -2646,7 +2646,7 @@ body {
 
 .nokam-pdp__weight-btn {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
   min-width: 126px;
@@ -4068,6 +4068,9 @@ body {
 }
 
 .nokam-account__form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
   padding: 0.75rem 0.9375rem;
   border: 1px solid rgba(158, 59, 43, 0.35);
   border-radius: var(--nokam-radius-sm);
@@ -4075,6 +4078,20 @@ body {
   font-size: 0.875rem;
   line-height: 1.5;
   color: #842E20;
+}
+
+.nokam-account__inline-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.nokam-account__dash-alert {
+  margin-bottom: 1.5rem;
+}
+
+.nokam-account__loading,
+.nokam-account__profile-fallback {
+  max-width: 620px;
 }
 
 .nokam-account__inline-status {
@@ -4116,6 +4133,16 @@ body {
   margin-top: 0.25rem;
 }
 
+.nokam-account__input:disabled,
+.nokam-account__select:disabled,
+.nokam-account__tab:disabled,
+.nokam-account__submit:disabled,
+.nokam-account__pw-toggle:disabled,
+.nokam-account__signout:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .nokam-account__demo-helper {
   margin-top: 1.375rem;
   padding-top: 1.125rem;
@@ -4130,6 +4157,209 @@ body {
 .nokam-account__demo-helper-text {
   font-size: 0.8125rem;
   color: var(--nokam-muted);
+}
+
+/* وضعیت‌های هماهنگ‌سازی سبد خرید، صفحه تسویه و تاریخچه سفارش‌ها */
+.nokam-bag-page__status {
+  margin-bottom: 1.5rem;
+  align-items: center;
+}
+
+.nokam-bag-page__dismiss {
+  margin-left: auto;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.nokam-bag-row__stock-note {
+  margin: 0.2rem 0 0;
+  font-size: 0.75rem;
+  color: var(--nokam-accent-hover);
+}
+
+.nokam-checkout__form-intro {
+  margin: 0.5rem 0 1.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--nokam-muted);
+}
+
+.nokam-checkout__textarea {
+  resize: vertical;
+  min-height: 84px;
+}
+
+.nokam-checkout__submit-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.875rem;
+}
+
+.nokam-checkout__items {
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0 0 1rem;
+  border-bottom: 1px solid var(--nokam-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.nokam-checkout__item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.nokam-checkout__item-name {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--nokam-text);
+}
+
+.nokam-checkout__item-meta {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  color: var(--nokam-muted);
+}
+
+.nokam-checkout__item-price {
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--nokam-text);
+  white-space: nowrap;
+}
+
+.nokam-checkout__confirmation {
+  max-width: 680px;
+}
+
+.nokam-checkout__confirm-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--nokam-accent-hover);
+  margin-bottom: 0.5rem;
+}
+
+.nokam-checkout__confirm-head .nokam-account__panel-kicker {
+  margin: 0;
+}
+
+.nokam-checkout__receipt-dl {
+  margin-top: 1.5rem;
+}
+
+.nokam-checkout__receipt-total {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.nokam-checkout__confirm-actions {
+  margin-top: 1.75rem;
+}
+
+.nokam-orders-empty .nokam-account__aside-copy {
+  margin: 0 0 0.5rem;
+}
+
+.nokam-order-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.nokam-order-card {
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--nokam-border);
+  border-radius: var(--nokam-radius-sm);
+  background-color: var(--nokam-bg);
+}
+
+.nokam-order-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--nokam-border);
+}
+
+.nokam-order-card__number {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--nokam-text);
+}
+
+.nokam-order-card__date {
+  margin: 0.2rem 0 0;
+  font-size: 0.75rem;
+  color: var(--nokam-muted);
+}
+
+.nokam-order-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.nokam-order-status {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--nokam-border-strong);
+  border-radius: var(--nokam-radius-sm);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nokam-text);
+  background-color: var(--nokam-white);
+}
+
+.nokam-order-card__total {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--nokam-text);
+}
+
+.nokam-order-card__items {
+  list-style: none;
+  margin: 0.75rem 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.nokam-order-card__item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--nokam-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.nokam-order-card__totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--nokam-border);
+  font-size: 0.75rem;
+  color: var(--nokam-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* نمای داشبورد عضو پس از ورود */

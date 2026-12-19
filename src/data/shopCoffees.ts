@@ -19,6 +19,10 @@ export interface CoffeeWeightOption {
   label: CoffeeWeightLabel;
   fullLabel: string;
   price: number;
+  variantId?: string;
+  sku?: string;
+  stock?: number;
+  isActive?: boolean;
 }
 
 /** ساختار هر ردیف محصول داخل سبد خرید (تفکیک‌شده بر اساس محصول و وزن بسته) */
@@ -40,6 +44,8 @@ export function getBagItemKey(
 export interface ShopProduct {
   id: string;
   slug: string;
+  dbProductId?: string;
+  isActive?: boolean;
   name: string;
   roastLevel: string;
   origin: string;

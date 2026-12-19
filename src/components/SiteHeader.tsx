@@ -20,6 +20,7 @@ interface SiteHeaderProps {
   isSearchOpen?: boolean;
   isAccountActive?: boolean;
   isSignedIn?: boolean;
+  isAuthLoading?: boolean;
   isBagActive?: boolean;
   bagItemCount: number;
   onMobileMenuOpenChange: (open: boolean) => void;
@@ -51,6 +52,7 @@ export function SiteHeader({
   isSearchOpen = false,
   isAccountActive = false,
   isSignedIn = false,
+  isAuthLoading = false,
   isBagActive = false,
   bagItemCount,
   onMobileMenuOpenChange,
@@ -232,16 +234,20 @@ export function SiteHeader({
                     })`
                   : isSearch
                     ? 'Search coffees'
-                    : isSignedIn
-                      ? 'Account (Signed in)'
-                      : 'Account — Sign In or Create Account';
+                    : isAuthLoading
+                      ? 'Account'
+                      : isSignedIn
+                        ? 'Account (Signed in)'
+                        : 'Account — Sign In or Create Account';
                 const commonTitle = isBag
                   ? `Shopping bag (${bagItemCount})`
                   : isSearch
                     ? 'Search coffees'
-                    : isSignedIn
-                      ? 'Member Account (Signed in)'
-                      : 'Account';
+                    : isAuthLoading
+                      ? 'Account'
+                      : isSignedIn
+                        ? 'Member Account (Signed in)'
+                        : 'Account';
 
                 if (isSearch) {
                   return (
@@ -281,7 +287,7 @@ export function SiteHeader({
                     }}
                   >
                     {renderUtilityIcon(action.id)}
-                    {isAccount && isSignedIn && (
+                    {isAccount && !isAuthLoading && isSignedIn && (
                       <span
                         className="nokam-account-btn__dot"
                         aria-hidden="true"
@@ -422,9 +428,11 @@ export function SiteHeader({
                       })`
                     : isSearch
                       ? 'Search coffees'
-                      : isSignedIn
-                        ? 'Account (Signed in)'
-                        : 'Account';
+                      : isAuthLoading
+                        ? 'Account'
+                        : isSignedIn
+                          ? 'Account (Signed in)'
+                          : 'Account';
                   const utilityContent = (
                     <>
                       <span className="nokam-drawer__utility-name">
@@ -438,9 +446,11 @@ export function SiteHeader({
                             }`
                           : isSearch
                             ? 'Catalog'
-                            : isSignedIn
-                              ? 'Signed in'
-                              : 'Sign in'}
+                            : isAuthLoading
+                              ? 'Loading'
+                              : isSignedIn
+                                ? 'Signed in'
+                                : 'Sign in'}
                       </span>
                     </>
                   );
