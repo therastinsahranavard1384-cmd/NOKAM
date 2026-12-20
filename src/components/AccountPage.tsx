@@ -45,6 +45,7 @@ interface AccountPageProps {
   onGoHome: () => void;
   onExploreShop: () => void;
   onOpenBag: () => void;
+  onOpenAdmin?: () => void;
 }
 
 /**
@@ -57,6 +58,7 @@ export function AccountPage({
   onGoHome,
   onExploreShop,
   onOpenBag,
+  onOpenAdmin,
 }: AccountPageProps) {
   const {
     user,
@@ -457,6 +459,19 @@ export function AccountPage({
                         Account Information
                       </h2>
                     </div>
+
+                    {profile.role === 'admin' && onOpenAdmin && (
+                      <a
+                        href="#admin"
+                        className="nokam-account__text-action"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          onOpenAdmin();
+                        }}
+                      >
+                        Admin Dashboard
+                      </a>
+                    )}
                   </div>
 
                   <dl className="nokam-account__dl">

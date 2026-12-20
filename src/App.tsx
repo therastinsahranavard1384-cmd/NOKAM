@@ -40,6 +40,9 @@ const CheckoutPage = lazy(() =>
     default: m.CheckoutPage,
   }))
 );
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
 
 type ActiveView =
   | 'home'
@@ -48,6 +51,7 @@ type ActiveView =
   | 'bag'
   | 'checkout'
   | 'account'
+  | 'admin'
   | 'journal'
   | 'contact';
 
@@ -131,6 +135,16 @@ function parseLocationHash(hash: string): {
   ) {
     return {
       view: 'account',
+      productId: null,
+      articleId: null,
+      homeSectionId: null,
+      fallbackNotice: null,
+    };
+  }
+
+  if (normalizedHash === '#admin' || normalizedHash === '#admin/') {
+    return {
+      view: 'admin',
       productId: null,
       articleId: null,
       homeSectionId: null,
@@ -371,11 +385,15 @@ export default function App() {
       nextTitle = 'Account — NOKAM Coffee Roasters';
       nextDescription =
         'Sign in or create your NOKAM Coffee Roasters account to manage your member profile, preferred roast level, brewing method, and saved cup preferences.';
+    } else if (activeView === 'admin') {
+      nextTitle = 'Admin Dashboard — NOKAM Coffee Roasters';
+      nextDescription =
+        'NOKAM Coffee Roasters administration overview with server-verified access.';
     } else if (activeView === 'contact') {
       nextTitle = 'Contact — NOKAM Coffee Roasters';
       nextDescription =
         'Reach out with order inquiries, wholesale coffee questions, or brewing guidance, and explore common roasting FAQs at NOKAM Coffee Roasters.';
-      }
+    }
 
     document.title = nextTitle;
 
@@ -528,6 +546,20 @@ export default function App() {
     setNotice(null);
     if (window.location.hash !== '#account') {
       window.history.pushState(null, '', '#account');
+    }
+    scrollToTop();
+  };
+
+  const openAdminPage = () => {
+    setIsMobileMenuOpen(false);
+    setIsSearchOpen(false);
+    setActiveView('admin');
+    setSelectedProductId(null);
+    setSelectedArticleId(null);
+    setPendingHomeSectionId(null);
+    setNotice(null);
+    if (window.location.hash !== '#admin') {
+      window.history.pushState(null, '', '#admin');
     }
     scrollToTop();
   };
@@ -701,12 +733,15 @@ export default function App() {
     | 'journal'
     | 'contact'
     | 'account'
-    | 'bag' =
-    activeView === 'home'
-      ? 'top'
-      : activeView === 'checkout'
-        ? 'bag'
-        : activeView;
+    | 'bag'
+    | undefined =
+    activeView === 'admin'
+      ? undefined
+      : activeView === 'home'
+        ? 'top'
+        : activeView === 'checkout'
+          ? 'bag'
+          : activeView;
 
   return (
     <>
@@ -724,7 +759,9 @@ export default function App() {
                     ? 'bag'
                     : activeView === 'account'
                       ? 'account'
-                      : 'home'
+                      : activeView === 'admin'
+                        ? ''
+                        : 'home'
         }
         isMobileMenuOpen={isMobileMenuOpen}
         isSearchOpen={isSearchOpen}
@@ -774,9 +811,11 @@ export default function App() {
                           ? 'Loading Contact'
                             : activeView === 'account'
                               ? 'Loading Account'
-                              : activeView === 'checkout'
-                                ? 'Loading Checkout'
-                                : 'Loading Shopping Bag'
+                              : activeView === 'admin'
+                                ? 'Loading Admin Dashboard'
+                                : activeView === 'checkout'
+                                  ? 'Loading Checkout'
+                                  : 'Loading Shopping Bag'
                 }
               />
             }
@@ -825,6 +864,12 @@ export default function App() {
                 onGoHome={() => navigateToHomeSection(null)}
                 onExploreShop={() => openShopPage(null)}
                 onOpenBag={openBagPage}
+                onOpenAdmin={openAdminPage}
+              />
+            ) : activeView === 'admin' ? (
+              <AdminPage
+                onGoHome={() => navigateToHomeSection(null)}
+                onOpenAccount={openAccountPage}
               />
             ) : activeView === 'our-story' ? (
               <OurStoryPage
