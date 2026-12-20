@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -21,15 +22,21 @@ import {
   ADMIN_LOW_STOCK_THRESHOLD_DEFAULT,
   ADMIN_REASON_MAX_LENGTH,
   ADMIN_REASON_MIN_LENGTH,
+  ADMIN_STOCK_DELTA_MAX,
+  ADMIN_STOCK_DELTA_MIN,
+  adjustAdminVariantStock,
   fetchAdminDashboardStats,
+  fetchAdminInventory,
   fetchAdminOrders,
   isKnownOrderStatus,
   isOrderEligibleForCancellation,
   transitionAdminOrderToCancelled,
   type AdminApiErrorCode,
   type AdminDashboardStats,
+  type AdminInventoryProductRecord,
   type AdminOrderRecord,
   type AdminOrderStatus,
+  type AdminProductVariantRecord,
 } from '../lib/adminApi';
 import { formatOrderStatusLabel, type OrderStatus } from '../lib/orderApi';
 
@@ -40,8 +47,67 @@ export interface AdminPageProps {
 }
 
 type AdminViewState = 'loading' | 'access_denied' | 'error' | 'ready';
-type AdminSectionTab = 'overview' | 'orders';
+type AdminSectionTab = 'overview' | 'orders' | 'inventory';
 type OrdersViewState = 'idle' | 'loading' | 'error' | 'ready';
+type InventoryViewState = 'idle' | 'loading' | 'error' | 'ready';
+type InventoryFilterOption =
+  | 'all'
+  | 'active'
+  | 'inactive'
+  | 'low_stock'
+  | 'out_of_stock';
+
+const ADMIN_TAB_ORDER: readonly AdminSectionTab[] = [
+  'overview',
+  'orders',
+  'inventory',
+];
+
+const INVENTORY_LOW_STOCK_UPPER_BOUND = 5;
+const STOCK_DELTA_INPUT_PATTERN = /^[+-]?\d+$/;
+
+interface ParsedStockDelta {
+  status: 'empty' | 'valid' | 'invalid';
+  value?: number;
+  error?: string;
+}
+
+function parseStockDeltaInput(raw: string): ParsedStockDelta {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return { status: 'empty' };
+  }
+  if (!STOCK_DELTA_INPUT_PATTERN.test(trimmed)) {
+    return {
+      status: 'invalid',
+      error: 'Enter a non-zero whole number (for example, 10 or -5).',
+    };
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed)) {
+    return {
+      status: 'invalid',
+      error: `Delta must be a whole number between ${ADMIN_STOCK_DELTA_MIN.toLocaleString('en-US')} and ${ADMIN_STOCK_DELTA_MAX.toLocaleString('en-US')}.`,
+    };
+  }
+  if (parsed === 0) {
+    return {
+      status: 'invalid',
+      error: 'Stock adjustment delta cannot be zero.',
+    };
+  }
+  if (parsed < ADMIN_STOCK_DELTA_MIN || parsed > ADMIN_STOCK_DELTA_MAX) {
+    return {
+      status: 'invalid',
+      error: `Delta must be between ${ADMIN_STOCK_DELTA_MIN.toLocaleString('en-US')} and ${ADMIN_STOCK_DELTA_MAX.toLocaleString('en-US')}.`,
+    };
+  }
+  return { status: 'valid', value: parsed };
+}
+
+function formatSignedDelta(delta: number): string {
+  return delta > 0 ? `+${formatCount(delta)}` : formatCount(delta);
+}
 
 const ORDER_STATUS_FILTER_OPTIONS: readonly OrderStatus[] = [
   'pending_payment',
@@ -117,12 +183,13 @@ function MetricRow({ label, value, emphasize = false }: MetricRowProps) {
 }
 
 /**
- * داشبورد ادمین NOKAM Coffee Roasters (بخش‌های Overview و Orders).
+ * داشبورد ادمین NOKAM Coffee Roasters (بخش‌های Overview، Orders و Inventory).
  * - اعتبارسنجی دسترسی ادمین منحصراً با فراخوانی واقعی fetchAdminDashboardStats() انجام می‌شود.
  * - به مقدار سمت کلاینت profile.role هرگز برای اعطای دسترسی اعتماد نمی‌شود.
- * - در هر خطای دسترسی یا تغییر نشست در Overview یا Orders، تمام داده‌ها پاک شده و دسترسی بسته می‌شود (Fail-Closed).
+ * - در هر خطای دسترسی یا تغییر نشست در Overview، Orders یا Inventory، تمام داده‌ها پاک شده و دسترسی بسته می‌شود (Fail-Closed).
  * - لغو سفارش فقط برای pending_payment و منحصراً از طریق transitionAdminOrderToCancelled() انجام می‌شود.
- * - تمام اعداد و سفارش‌ها مستقیماً از پایگاه‌داده متصل دریافت می‌شوند (بدون داده آزمایشی یا ساختگی).
+ * - تعدیل موجودی منحصراً از طریق adjustAdminVariantStock() با دلیل اجباری و محافظت از موجودی منفی انجام می‌شود.
+ * - تمام اعداد، سفارش‌ها و موجودی مستقیماً از پایگاه‌داده متصل دریافت می‌شوند (بدون داده آزمایشی یا ساختگی).
  */
 export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
   const { user, isConfigured, configError, isInitializing } = useAuth();
@@ -144,6 +211,7 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
   const [activeTab, setActiveTab] = useState<AdminSectionTab>('overview');
   const overviewTabRef = useRef<HTMLButtonElement | null>(null);
   const ordersTabRef = useRef<HTMLButtonElement | null>(null);
+  const inventoryTabRef = useRef<HTMLButtonElement | null>(null);
 
   // وضعیت بخش Orders
   const [ordersState, setOrdersState] = useState<OrdersViewState>('idle');
@@ -170,6 +238,39 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
   const [cancelFeedback, setCancelFeedback] = useState<string | null>(null);
   const [isCancellingOrder, setIsCancellingOrder] = useState<boolean>(false);
 
+  // وضعیت بخش Inventory
+  const [inventoryState, setInventoryState] =
+    useState<InventoryViewState>('idle');
+  const [inventoryProducts, setInventoryProducts] = useState<
+    AdminInventoryProductRecord[]
+  >([]);
+  const [inventoryVerifiedUserId, setInventoryVerifiedUserId] = useState<
+    string | null
+  >(null);
+  const [inventoryErrorMessage, setInventoryErrorMessage] = useState<
+    string | null
+  >(null);
+  const [isInventoryRefreshing, setIsInventoryRefreshing] =
+    useState<boolean>(false);
+  const [inventoryReloadTick, setInventoryReloadTick] = useState<number>(0);
+  const [inventorySearchQuery, setInventorySearchQuery] = useState<string>('');
+  const [inventoryFilter, setInventoryFilter] =
+    useState<InventoryFilterOption>('all');
+
+  // وضعیت فرم تعدیل موجودی
+  const [adjustTargetVariantId, setAdjustTargetVariantId] = useState<
+    string | null
+  >(null);
+  const [adjustDeltaInput, setAdjustDeltaInput] = useState<string>('');
+  const [adjustReason, setAdjustReason] = useState<string>('');
+  const [adjustDeltaError, setAdjustDeltaError] = useState<string | null>(null);
+  const [adjustReasonError, setAdjustReasonError] = useState<string | null>(
+    null
+  );
+  const [adjustFormError, setAdjustFormError] = useState<string | null>(null);
+  const [adjustFeedback, setAdjustFeedback] = useState<string | null>(null);
+  const [isAdjustingStock, setIsAdjustingStock] = useState<boolean>(false);
+
   const userId = user?.id ?? null;
   const activeUserIdRef = useRef<string | null>(userId);
   const isMountedRef = useRef<boolean>(true);
@@ -177,7 +278,10 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
   const sessionEpochRef = useRef<number>(0);
   const cancelRequestIdRef = useRef<number>(0);
   const overviewRequestIdRef = useRef<number>(0);
+  const inventoryRequestIdRef = useRef<number>(0);
+  const adjustStockRequestIdRef = useRef<number>(0);
   const isCancellingRef = useRef<boolean>(false);
+  const isAdjustingStockRef = useRef<boolean>(false);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -186,7 +290,10 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
       sessionEpochRef.current += 1;
       cancelRequestIdRef.current += 1;
       overviewRequestIdRef.current += 1;
+      inventoryRequestIdRef.current += 1;
+      adjustStockRequestIdRef.current += 1;
       isCancellingRef.current = false;
+      isAdjustingStockRef.current = false;
     };
   }, []);
 
@@ -203,26 +310,55 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     }
   }, []);
 
+  const clearInventoryData = useCallback(
+    (clearFeedback = true, clearFilters = false) => {
+      setInventoryProducts([]);
+      setInventoryVerifiedUserId(null);
+      setInventoryErrorMessage(null);
+      setAdjustTargetVariantId(null);
+      setAdjustDeltaInput('');
+      setAdjustReason('');
+      setAdjustDeltaError(null);
+      setAdjustReasonError(null);
+      setAdjustFormError(null);
+      if (clearFeedback) {
+        setAdjustFeedback(null);
+      }
+      if (clearFilters) {
+        setInventorySearchQuery('');
+        setInventoryFilter('all');
+      }
+    },
+    []
+  );
+
   const lockOutAdminPanel = useCallback(
     (code: AdminApiErrorCode, message: string) => {
       sessionEpochRef.current += 1;
       cancelRequestIdRef.current += 1;
       overviewRequestIdRef.current += 1;
+      inventoryRequestIdRef.current += 1;
+      adjustStockRequestIdRef.current += 1;
       isCancellingRef.current = false;
+      isAdjustingStockRef.current = false;
       setStats(null);
       setVerifiedUserId(null);
       setOverviewStatsError(null);
       setOverviewRefreshTick(0);
       clearOrdersData(true);
       setOrdersState('idle');
+      clearInventoryData(true, true);
+      setInventoryState('idle');
       setIsRefreshing(false);
       setIsOrdersRefreshing(false);
       setIsCancellingOrder(false);
+      setIsInventoryRefreshing(false);
+      setIsAdjustingStock(false);
       setErrorCode(code);
       setErrorMessage(message);
       setViewState(isAccessDeniedError(code) ? 'access_denied' : 'error');
     },
-    [clearOrdersData]
+    [clearOrdersData, clearInventoryData]
   );
 
   // پاک‌سازی کامل داده‌ها و باطل‌سازی توکن‌های درخواست در تغییر کاربر (از جمله A → B → A)، خروج یا تغییر پیکربندی
@@ -230,23 +366,33 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     sessionEpochRef.current += 1;
     cancelRequestIdRef.current += 1;
     overviewRequestIdRef.current += 1;
+    inventoryRequestIdRef.current += 1;
+    adjustStockRequestIdRef.current += 1;
     isCancellingRef.current = false;
+    isAdjustingStockRef.current = false;
     activeUserIdRef.current = userId;
     isConfiguredRef.current = isConfigured;
     setOverviewRefreshTick(0);
     setOverviewStatsError(null);
     clearOrdersData(true);
     setOrdersState('idle');
+    clearInventoryData(true, true);
+    setInventoryState('idle');
     setIsOrdersRefreshing(false);
     setIsCancellingOrder(false);
+    setIsInventoryRefreshing(false);
+    setIsAdjustingStock(false);
 
     return () => {
       sessionEpochRef.current += 1;
       cancelRequestIdRef.current += 1;
       overviewRequestIdRef.current += 1;
+      inventoryRequestIdRef.current += 1;
+      adjustStockRequestIdRef.current += 1;
       isCancellingRef.current = false;
+      isAdjustingStockRef.current = false;
     };
-  }, [userId, isConfigured, isInitializing, clearOrdersData]);
+  }, [userId, isConfigured, isInitializing, clearOrdersData, clearInventoryData]);
 
   // بررسی دسترسی ادمین و دریافت آمار Overview
   useEffect(() => {
@@ -532,56 +678,207 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     lockOutAdminPanel,
   ]);
 
+  // دریافت فهرست واقعی موجودی (محصولات و واریانت‌های فعال و غیرفعال) هنگام فعال بودن تب Inventory
+  useEffect(() => {
+    if (
+      effectiveViewState !== 'ready' ||
+      !isSessionMatched ||
+      !userId ||
+      activeTab !== 'inventory'
+    ) {
+      return;
+    }
+
+    inventoryRequestIdRef.current += 1;
+    const requestInventoryId = inventoryRequestIdRef.current;
+    const requestSessionEpoch = sessionEpochRef.current;
+    let isCancelled = false;
+
+    const isRequestCurrent = () =>
+      !isCancelled &&
+      isMountedRef.current &&
+      isConfiguredRef.current &&
+      activeUserIdRef.current === userId &&
+      inventoryRequestIdRef.current === requestInventoryId &&
+      sessionEpochRef.current === requestSessionEpoch;
+
+    const loadInventory = async () => {
+      setInventoryProducts([]);
+      setInventoryVerifiedUserId(null);
+      setInventoryErrorMessage(null);
+      setAdjustTargetVariantId(null);
+      setAdjustDeltaInput('');
+      setAdjustReason('');
+      setAdjustDeltaError(null);
+      setAdjustReasonError(null);
+      setAdjustFormError(null);
+      setInventoryState('loading');
+      setIsInventoryRefreshing(true);
+
+      try {
+        const result = await fetchAdminInventory({
+          expectedUserId: userId,
+        });
+
+        if (!isRequestCurrent()) {
+          return;
+        }
+
+        if (!result.ok) {
+          if (
+            isAccessDeniedError(result.code) ||
+            result.code === 'session_changed' ||
+            result.code === 'unconfigured'
+          ) {
+            lockOutAdminPanel(result.code, result.error);
+            return;
+          }
+
+          setInventoryProducts([]);
+          setInventoryVerifiedUserId(null);
+          setInventoryErrorMessage(result.error);
+          setInventoryState('error');
+          return;
+        }
+
+        setInventoryProducts(result.products);
+        setInventoryVerifiedUserId(userId);
+        setInventoryErrorMessage(null);
+        setInventoryState('ready');
+      } catch {
+        if (!isRequestCurrent()) {
+          return;
+        }
+        setInventoryProducts([]);
+        setInventoryVerifiedUserId(null);
+        setInventoryErrorMessage(
+          'Unable to load inventory right now. Please try again.'
+        );
+        setInventoryState('error');
+      } finally {
+        if (isRequestCurrent()) {
+          setIsInventoryRefreshing(false);
+        }
+      }
+    };
+
+    void loadInventory();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [
+    effectiveViewState,
+    isSessionMatched,
+    activeTab,
+    inventoryReloadTick,
+    userId,
+    lockOutAdminPanel,
+  ]);
+
   const handleRetryOverview = useCallback(() => {
     if (
       isInitializing ||
       isRefreshing ||
       isCancellingRef.current ||
-      isCancellingOrder
+      isCancellingOrder ||
+      isAdjustingStockRef.current ||
+      isAdjustingStock
     ) {
       return;
     }
     overviewRequestIdRef.current += 1;
+    inventoryRequestIdRef.current += 1;
     setStats(null);
     setVerifiedUserId(null);
     setOverviewStatsError(null);
     setOverviewRefreshTick(0);
     clearOrdersData(true);
     setOrdersState('idle');
+    clearInventoryData(true, false);
+    setInventoryState('idle');
     setErrorCode(null);
     setErrorMessage(null);
     setViewState('loading');
     setReloadTick((tick) => tick + 1);
-  }, [isInitializing, isRefreshing, isCancellingOrder, clearOrdersData]);
+  }, [
+    isInitializing,
+    isRefreshing,
+    isCancellingOrder,
+    isAdjustingStock,
+    clearOrdersData,
+    clearInventoryData,
+  ]);
 
   const handleRefreshOrders = useCallback(() => {
     if (
       isInitializing ||
       isOrdersRefreshing ||
       isCancellingRef.current ||
-      isCancellingOrder
+      isCancellingOrder ||
+      isAdjustingStockRef.current ||
+      isAdjustingStock
     ) {
       return;
     }
     clearOrdersData(true);
     setOrdersState('loading');
     setOrdersReloadTick((tick) => tick + 1);
-  }, [isInitializing, isOrdersRefreshing, isCancellingOrder, clearOrdersData]);
+  }, [
+    isInitializing,
+    isOrdersRefreshing,
+    isCancellingOrder,
+    isAdjustingStock,
+    clearOrdersData,
+  ]);
+
+  const handleRefreshInventory = useCallback(() => {
+    if (
+      isInitializing ||
+      isInventoryRefreshing ||
+      isCancellingRef.current ||
+      isCancellingOrder ||
+      isAdjustingStockRef.current ||
+      isAdjustingStock
+    ) {
+      return;
+    }
+    clearInventoryData(true, false);
+    setInventoryState('loading');
+    setInventoryReloadTick((tick) => tick + 1);
+  }, [
+    isInitializing,
+    isInventoryRefreshing,
+    isCancellingOrder,
+    isAdjustingStock,
+    clearInventoryData,
+  ]);
 
   const handleHeaderRefresh = useCallback(() => {
     if (activeTab === 'orders') {
       handleRefreshOrders();
       return;
     }
+    if (activeTab === 'inventory') {
+      handleRefreshInventory();
+      return;
+    }
     handleRetryOverview();
-  }, [activeTab, handleRefreshOrders, handleRetryOverview]);
+  }, [
+    activeTab,
+    handleRefreshOrders,
+    handleRefreshInventory,
+    handleRetryOverview,
+  ]);
 
   const switchTab = useCallback(
     (nextTab: AdminSectionTab) => {
       if (
         nextTab === activeTab ||
         isCancellingRef.current ||
-        isCancellingOrder
+        isCancellingOrder ||
+        isAdjustingStockRef.current ||
+        isAdjustingStock
       ) {
         return;
       }
@@ -589,22 +886,38 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
       if (nextTab === 'orders') {
         clearOrdersData(true);
         setOrdersState('loading');
+      } else if (nextTab === 'inventory') {
+        clearInventoryData(true, false);
+        setInventoryState('loading');
       }
     },
-    [activeTab, isCancellingOrder, clearOrdersData]
+    [
+      activeTab,
+      isCancellingOrder,
+      isAdjustingStock,
+      clearOrdersData,
+      clearInventoryData,
+    ]
   );
 
   const handleTabKeyDown = (
     event: KeyboardEvent<HTMLButtonElement>,
     currentTab: AdminSectionTab
   ) => {
+    const currentIndex = ADMIN_TAB_ORDER.indexOf(currentTab);
     let nextTab: AdminSectionTab | null = null;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-      nextTab = currentTab === 'overview' ? 'orders' : 'overview';
+
+    if (event.key === 'ArrowRight') {
+      nextTab = ADMIN_TAB_ORDER[(currentIndex + 1) % ADMIN_TAB_ORDER.length];
+    } else if (event.key === 'ArrowLeft') {
+      nextTab =
+        ADMIN_TAB_ORDER[
+          (currentIndex - 1 + ADMIN_TAB_ORDER.length) % ADMIN_TAB_ORDER.length
+        ];
     } else if (event.key === 'Home') {
-      nextTab = 'overview';
+      nextTab = ADMIN_TAB_ORDER[0];
     } else if (event.key === 'End') {
-      nextTab = 'orders';
+      nextTab = ADMIN_TAB_ORDER[ADMIN_TAB_ORDER.length - 1];
     }
 
     if (!nextTab) {
@@ -615,7 +928,12 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     if (nextTab !== activeTab) {
       switchTab(nextTab);
     }
-    const targetRef = nextTab === 'overview' ? overviewTabRef : ordersTabRef;
+    const targetRef =
+      nextTab === 'overview'
+        ? overviewTabRef
+        : nextTab === 'orders'
+        ? ordersTabRef
+        : inventoryTabRef;
     targetRef.current?.focus();
   };
 
@@ -627,7 +945,9 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
       !valid ||
       isOrdersRefreshing ||
       isCancellingRef.current ||
-      isCancellingOrder
+      isCancellingOrder ||
+      isAdjustingStockRef.current ||
+      isAdjustingStock
     ) {
       return;
     }
@@ -645,7 +965,9 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
       !isOrderEligibleForCancellation(order) ||
       isOrdersRefreshing ||
       isCancellingRef.current ||
-      isCancellingOrder
+      isCancellingOrder ||
+      isAdjustingStockRef.current ||
+      isAdjustingStock
     ) {
       return;
     }
@@ -657,7 +979,12 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
   };
 
   const handleDismissCancelOrder = () => {
-    if (isCancellingRef.current || isCancellingOrder) {
+    if (
+      isCancellingRef.current ||
+      isCancellingOrder ||
+      isAdjustingStockRef.current ||
+      isAdjustingStock
+    ) {
       return;
     }
     setCancelTargetOrderId(null);
@@ -669,6 +996,8 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     if (
       isCancellingRef.current ||
       isCancellingOrder ||
+      isAdjustingStockRef.current ||
+      isAdjustingStock ||
       !isSessionMatched ||
       !userId ||
       !isOrderEligibleForCancellation(order)
@@ -768,12 +1097,271 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     }
   };
 
+  const handleOpenAdjustStock = (variant: AdminProductVariantRecord) => {
+    if (
+      isInventoryRefreshing ||
+      isCancellingRef.current ||
+      isCancellingOrder ||
+      isAdjustingStockRef.current ||
+      isAdjustingStock
+    ) {
+      return;
+    }
+    setAdjustFeedback(null);
+    setAdjustDeltaInput('');
+    setAdjustReason('');
+    setAdjustDeltaError(null);
+    setAdjustReasonError(null);
+    setAdjustFormError(null);
+    setAdjustTargetVariantId(variant.id);
+  };
+
+  const handleDismissAdjustStock = () => {
+    if (isAdjustingStockRef.current || isAdjustingStock) {
+      return;
+    }
+    setAdjustTargetVariantId(null);
+    setAdjustDeltaInput('');
+    setAdjustReason('');
+    setAdjustDeltaError(null);
+    setAdjustReasonError(null);
+    setAdjustFormError(null);
+  };
+
+  const handleConfirmAdjustStock = async (
+    product: AdminInventoryProductRecord,
+    variant: AdminProductVariantRecord
+  ) => {
+    if (
+      isAdjustingStockRef.current ||
+      isAdjustingStock ||
+      isCancellingRef.current ||
+      isCancellingOrder ||
+      isInventoryRefreshing ||
+      !isSessionMatched ||
+      !userId
+    ) {
+      return;
+    }
+
+    const parsedDelta = parseStockDeltaInput(adjustDeltaInput);
+    const trimmedReason = adjustReason.trim();
+    let nextDeltaError: string | null = null;
+    let nextReasonError: string | null = null;
+
+    if (parsedDelta.status === 'empty') {
+      nextDeltaError = 'Enter a non-zero whole number adjustment.';
+    } else if (parsedDelta.status === 'invalid') {
+      nextDeltaError =
+        parsedDelta.error ?? 'Enter a valid non-zero whole number.';
+    } else {
+      const expectedStock = variant.stock + parsedDelta.value!;
+      if (!Number.isSafeInteger(expectedStock)) {
+        nextDeltaError =
+          'Resulting stock count exceeds the supported integer range.';
+      } else if (expectedStock < 0) {
+        nextDeltaError = `Adjustment cannot reduce stock below zero (resulting stock would be ${formatCount(
+          expectedStock
+        )}).`;
+      }
+    }
+
+    if (
+      trimmedReason.length < ADMIN_REASON_MIN_LENGTH ||
+      trimmedReason.length > ADMIN_REASON_MAX_LENGTH
+    ) {
+      nextReasonError = `Reason must be between ${ADMIN_REASON_MIN_LENGTH} and ${ADMIN_REASON_MAX_LENGTH} characters.`;
+    }
+
+    setAdjustDeltaError(nextDeltaError);
+    setAdjustReasonError(nextReasonError);
+    setAdjustFormError(null);
+
+    if (
+      nextDeltaError ||
+      nextReasonError ||
+      parsedDelta.status !== 'valid' ||
+      parsedDelta.value === undefined
+    ) {
+      return;
+    }
+
+    // قفل همگام پیش از اولین await تا ارسال تکراری در یک تیک رندر مسدود شود
+    isAdjustingStockRef.current = true;
+    const requestUserId = userId;
+    const requestSessionEpoch = sessionEpochRef.current;
+    adjustStockRequestIdRef.current += 1;
+    const requestAdjustId = adjustStockRequestIdRef.current;
+    const deltaValue = parsedDelta.value;
+
+    const isAdjustRequestCurrent = () =>
+      isMountedRef.current &&
+      isConfiguredRef.current &&
+      activeUserIdRef.current === requestUserId &&
+      sessionEpochRef.current === requestSessionEpoch &&
+      adjustStockRequestIdRef.current === requestAdjustId;
+
+    setIsAdjustingStock(true);
+    setAdjustFeedback(null);
+
+    try {
+      const result = await adjustAdminVariantStock({
+        variantId: variant.id,
+        delta: deltaValue,
+        reason: trimmedReason,
+        expectedUserId: requestUserId,
+      });
+
+      if (!isAdjustRequestCurrent()) {
+        return;
+      }
+
+      if (!result.ok) {
+        if (
+          isAccessDeniedError(result.code) ||
+          result.code === 'session_changed' ||
+          result.code === 'unconfigured'
+        ) {
+          lockOutAdminPanel(result.code, result.error);
+          return;
+        }
+
+        setAdjustFormError(result.error);
+        return;
+      }
+
+      const adjustment = result.result;
+      setAdjustTargetVariantId(null);
+      setAdjustDeltaInput('');
+      setAdjustReason('');
+      setAdjustDeltaError(null);
+      setAdjustReasonError(null);
+      setAdjustFormError(null);
+      setAdjustFeedback(
+        `Stock updated for ${product.name} (${variant.weight}, SKU ${
+          adjustment.sku
+        }): ${formatCount(adjustment.previousStock)} → ${formatCount(
+          adjustment.newStock
+        )} (${formatSignedDelta(adjustment.delta)}).`
+      );
+      // ابطال و دریافت مجدد موجودی و آمار Overview پس از تعدیل موفق
+      setStats(null);
+      setOverviewStatsError(null);
+      setOverviewRefreshTick((tick) => tick + 1);
+      setInventoryReloadTick((tick) => tick + 1);
+    } catch {
+      if (!isAdjustRequestCurrent()) {
+        return;
+      }
+      setAdjustFormError(
+        'Unable to adjust variant stock right now. Please try again.'
+      );
+    } finally {
+      if (adjustStockRequestIdRef.current === requestAdjustId) {
+        isAdjustingStockRef.current = false;
+      }
+      if (
+        isMountedRef.current &&
+        sessionEpochRef.current === requestSessionEpoch &&
+        adjustStockRequestIdRef.current === requestAdjustId
+      ) {
+        setIsAdjustingStock(false);
+      }
+    }
+  };
+
+  const filteredInventoryProducts = useMemo(() => {
+    const query = inventorySearchQuery.trim().toLowerCase();
+
+    return inventoryProducts
+      .map((product) => {
+        const productMatchesQuery =
+          query.length === 0 ||
+          product.name.toLowerCase().includes(query) ||
+          product.category.toLowerCase().includes(query) ||
+          product.categories.some((cat) => cat.toLowerCase().includes(query)) ||
+          product.slug.toLowerCase().includes(query) ||
+          product.origin.toLowerCase().includes(query) ||
+          product.roastLevel.toLowerCase().includes(query);
+
+        const matchingVariants = product.variants.filter((variant) => {
+          const variantMatchesQuery =
+            query.length === 0 ||
+            productMatchesQuery ||
+            variant.sku.toLowerCase().includes(query) ||
+            variant.weight.toLowerCase().includes(query) ||
+            variant.weightFullLabel.toLowerCase().includes(query);
+
+          if (!variantMatchesQuery) {
+            return false;
+          }
+
+          if (inventoryFilter === 'active') {
+            return product.isActive && variant.isActive;
+          }
+          if (inventoryFilter === 'inactive') {
+            return !product.isActive || !variant.isActive;
+          }
+          if (inventoryFilter === 'low_stock') {
+            return (
+              variant.stock > 0 &&
+              variant.stock < INVENTORY_LOW_STOCK_UPPER_BOUND
+            );
+          }
+          if (inventoryFilter === 'out_of_stock') {
+            return variant.stock === 0;
+          }
+          return true;
+        });
+
+        const includeEmptyProduct =
+          product.variants.length === 0 &&
+          productMatchesQuery &&
+          (inventoryFilter === 'all' ||
+            (inventoryFilter === 'active' && product.isActive) ||
+            (inventoryFilter === 'inactive' && !product.isActive));
+
+        if (matchingVariants.length === 0 && !includeEmptyProduct) {
+          return null;
+        }
+
+        return {
+          product,
+          variants: matchingVariants,
+        };
+      })
+      .filter(
+        (
+          entry
+        ): entry is {
+          product: AdminInventoryProductRecord;
+          variants: AdminProductVariantRecord[];
+        } => entry !== null
+      );
+  }, [inventoryProducts, inventorySearchQuery, inventoryFilter]);
+
+  const inventorySummaryCounts = useMemo(() => {
+    let variantCount = 0;
+    for (const entry of filteredInventoryProducts) {
+      variantCount += entry.variants.length;
+    }
+    return {
+      products: filteredInventoryProducts.length,
+      variants: variantCount,
+    };
+  }, [filteredInventoryProducts]);
+
   const isOrdersSessionMatched =
     isSessionMatched && ordersVerifiedUserId === userId;
+  const isInventorySessionMatched =
+    isSessionMatched && inventoryVerifiedUserId === userId;
+  const isMutationInProgress = isCancellingOrder || isAdjustingStock;
   const isHeaderRefreshBusy =
     activeTab === 'orders'
-      ? isOrdersRefreshing || isCancellingOrder
-      : isRefreshing;
+      ? isOrdersRefreshing || isMutationInProgress
+      : activeTab === 'inventory'
+      ? isInventoryRefreshing || isMutationInProgress
+      : isRefreshing || isMutationInProgress;
 
   return (
     <section className="nokam-account" aria-labelledby="nokam-admin-heading">
@@ -932,7 +1520,11 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
                   id="nokam-admin-heading"
                   className="nokam-account__heading"
                 >
-                  {activeTab === 'orders' ? 'Order Management' : 'Roastery Overview'}
+                  {activeTab === 'orders'
+                    ? 'Order Management'
+                    : activeTab === 'inventory'
+                    ? 'Inventory Management'
+                    : 'Roastery Overview'}
                 </h1>
                 <p
                   className="nokam-account__supporting"
@@ -940,6 +1532,8 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
                 >
                   {activeTab === 'orders' ? (
                     `Showing up to ${formatCount(ADMIN_DEFAULT_ORDERS_LIMIT)} recent orders from the connected database`
+                  ) : activeTab === 'inventory' ? (
+                    'All active and inactive products and variants from the connected database'
                   ) : stats ? (
                     <>
                       Updated {formatGeneratedAt(stats.generatedAt)}
@@ -965,12 +1559,15 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
               </button>
             </header>
 
-            {/* ناوبری داخلی پنل مدیریت: Overview و Orders */}
+            {/* ناوبری داخلی پنل مدیریت: Overview، Orders و Inventory */}
             <div
               className="nokam-account__tabs"
               role="tablist"
               aria-label="Admin dashboard sections"
-              style={{ maxWidth: '420px', marginBottom: 'clamp(1.75rem, 3.5vw, 2.5rem)' }}
+              style={{
+                maxWidth: '560px',
+                marginBottom: 'clamp(1.75rem, 3.5vw, 2.5rem)',
+              }}
             >
               <button
                 ref={overviewTabRef}
@@ -980,7 +1577,7 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
                 tabIndex={activeTab === 'overview' ? 0 : -1}
                 aria-selected={activeTab === 'overview'}
                 aria-controls="nokam-admin-panel-overview"
-                disabled={isCancellingOrder}
+                disabled={isMutationInProgress}
                 className={`nokam-account__tab ${
                   activeTab === 'overview' ? 'nokam-account__tab--active' : ''
                 }`}
@@ -997,7 +1594,7 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
                 tabIndex={activeTab === 'orders' ? 0 : -1}
                 aria-selected={activeTab === 'orders'}
                 aria-controls="nokam-admin-panel-orders"
-                disabled={isCancellingOrder}
+                disabled={isMutationInProgress}
                 className={`nokam-account__tab ${
                   activeTab === 'orders' ? 'nokam-account__tab--active' : ''
                 }`}
@@ -1005,6 +1602,23 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
                 onKeyDown={(event) => handleTabKeyDown(event, 'orders')}
               >
                 Orders
+              </button>
+              <button
+                ref={inventoryTabRef}
+                type="button"
+                role="tab"
+                id="nokam-admin-tab-inventory"
+                tabIndex={activeTab === 'inventory' ? 0 : -1}
+                aria-selected={activeTab === 'inventory'}
+                aria-controls="nokam-admin-panel-inventory"
+                disabled={isMutationInProgress}
+                className={`nokam-account__tab ${
+                  activeTab === 'inventory' ? 'nokam-account__tab--active' : ''
+                }`}
+                onClick={() => switchTab('inventory')}
+                onKeyDown={(event) => handleTabKeyDown(event, 'inventory')}
+              >
+                Inventory
               </button>
             </div>
 
@@ -1362,7 +1976,7 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
                 </>
                 )}
               </div>
-            ) : (
+            ) : activeTab === 'orders' ? (
               <div
                 id="nokam-admin-panel-orders"
                 role="tabpanel"
@@ -1840,6 +2454,816 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
                             </li>
                           );
                         })}
+                      </ul>
+                    </>
+                  )}
+                </article>
+              </div>
+            ) : (
+              <div
+                id="nokam-admin-panel-inventory"
+                role="tabpanel"
+                aria-labelledby="nokam-admin-tab-inventory"
+                className="nokam-account__tabpanel"
+              >
+                <article
+                  className="nokam-account__panel"
+                  aria-labelledby="nokam-admin-inventory-list-title"
+                >
+                  <div
+                    className="nokam-account__panel-head"
+                    style={{ alignItems: 'flex-end', gap: '1rem' }}
+                  >
+                    <div>
+                      <p className="nokam-account__panel-kicker">
+                        Catalog & Stock
+                      </p>
+                      <h2
+                        id="nokam-admin-inventory-list-title"
+                        className="nokam-account__panel-title"
+                      >
+                        Inventory
+                      </h2>
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'flex-end',
+                        gap: '0.75rem',
+                      }}
+                    >
+                      <div
+                        className="nokam-account__field"
+                        style={{ margin: 0, minWidth: '210px' }}
+                      >
+                        <label
+                          htmlFor="nokam-admin-inventory-search"
+                          className="nokam-account__label"
+                        >
+                          Search
+                        </label>
+                        <input
+                          id="nokam-admin-inventory-search"
+                          type="search"
+                          className="nokam-account__input"
+                          value={inventorySearchQuery}
+                          disabled={
+                            isInventoryRefreshing || isAdjustingStock
+                          }
+                          onChange={(event) =>
+                            setInventorySearchQuery(event.target.value)
+                          }
+                          placeholder="Name, category, SKU, weight"
+                        />
+                      </div>
+
+                      <div
+                        className="nokam-account__field"
+                        style={{ margin: 0, minWidth: '195px' }}
+                      >
+                        <label
+                          htmlFor="nokam-admin-inventory-filter"
+                          className="nokam-account__label"
+                        >
+                          Filter
+                        </label>
+                        <select
+                          id="nokam-admin-inventory-filter"
+                          className="nokam-account__select"
+                          style={{ width: '100%' }}
+                          value={inventoryFilter}
+                          disabled={
+                            isInventoryRefreshing || isAdjustingStock
+                          }
+                          onChange={(event) =>
+                            setInventoryFilter(
+                              event.target.value as InventoryFilterOption
+                            )
+                          }
+                        >
+                          <option value="all">All Products</option>
+                          <option value="active">Active</option>
+                          <option value="inactive">Inactive</option>
+                          <option value="low_stock">
+                            Low Stock (below 5)
+                          </option>
+                          <option value="out_of_stock">Out of Stock</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  {adjustFeedback &&
+                    isSessionMatched &&
+                    inventoryState !== 'error' && (
+                      <div
+                        className="nokam-account__inline-status"
+                        role="status"
+                        aria-live="polite"
+                      >
+                        <Info size={15} strokeWidth={1.6} aria-hidden="true" />
+                        <span>{adjustFeedback}</span>
+                      </div>
+                    )}
+
+                  {inventoryState === 'idle' || inventoryState === 'loading' ? (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      aria-busy="true"
+                      style={{ paddingBlock: '1.5rem' }}
+                    >
+                      <p
+                        className="nokam-account__aside-copy"
+                        style={{ marginTop: 0 }}
+                      >
+                        Loading inventory from the connected database...
+                      </p>
+                      <span
+                        className="nokam-route-fallback__rule"
+                        aria-hidden="true"
+                        style={{ display: 'block' }}
+                      />
+                    </div>
+                  ) : inventoryState === 'error' ||
+                    !isInventorySessionMatched ? (
+                    <div style={{ paddingBlock: '0.5rem' }}>
+                      <div className="nokam-account__form-error" role="alert">
+                        <AlertCircle
+                          size={16}
+                          strokeWidth={1.6}
+                          aria-hidden="true"
+                          className="nokam-account__inline-icon"
+                        />
+                        <span>
+                          {inventoryState === 'error' &&
+                          isSessionMatched &&
+                          adjustFeedback
+                            ? `${adjustFeedback} However, inventory could not be refreshed automatically: ${
+                                inventoryErrorMessage ??
+                                'Unable to load inventory right now.'
+                              }`
+                            : inventoryErrorMessage ??
+                              'Unable to load inventory right now.'}
+                        </span>
+                      </div>
+                      <div
+                        className="nokam-account__edit-actions"
+                        style={{ marginTop: '1rem' }}
+                      >
+                        <button
+                          type="button"
+                          className="nokam-btn nokam-btn--primary"
+                          disabled={
+                            isInventoryRefreshing || isMutationInProgress
+                          }
+                          onClick={handleRefreshInventory}
+                        >
+                          <RefreshCw
+                            size={16}
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {isInventoryRefreshing ? 'Retrying...' : 'Retry'}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : inventoryProducts.length === 0 ? (
+                    <div className="nokam-orders-empty">
+                      <p className="nokam-account__aside-copy">
+                        No products were found in the connected database.
+                      </p>
+                    </div>
+                  ) : filteredInventoryProducts.length === 0 ? (
+                    <div className="nokam-orders-empty">
+                      <p className="nokam-account__aside-copy">
+                        No products or variants match the current search and
+                        filter.
+                      </p>
+                      <button
+                        type="button"
+                        className="nokam-account__text-action"
+                        onClick={() => {
+                          setInventorySearchQuery('');
+                          setInventoryFilter('all');
+                        }}
+                      >
+                        Clear Filters
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <p
+                        className="nokam-order-card__date"
+                        style={{
+                          marginBottom: '1rem',
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        {formatCount(inventorySummaryCounts.products)}{' '}
+                        {inventorySummaryCounts.products === 1
+                          ? 'product'
+                          : 'products'}
+                        <span aria-hidden="true"> · </span>
+                        {formatCount(inventorySummaryCounts.variants)}{' '}
+                        {inventorySummaryCounts.variants === 1
+                          ? 'variant'
+                          : 'variants'}
+                        {inventoryFilter !== 'all' && (
+                          <>
+                            <span aria-hidden="true"> · </span>
+                            Filtered
+                          </>
+                        )}
+                      </p>
+
+                      <ul className="nokam-order-list">
+                        {filteredInventoryProducts.map(
+                          ({ product, variants }) => (
+                            <li key={product.id} className="nokam-order-card">
+                              <div className="nokam-order-card__head">
+                                <div>
+                                  <p className="nokam-order-card__number">
+                                    {product.name}
+                                  </p>
+                                  <p className="nokam-order-card__date">
+                                    {product.category}
+                                    <span aria-hidden="true"> · </span>
+                                    {product.origin}
+                                    <span aria-hidden="true"> · </span>
+                                    {product.roastLevel}
+                                  </p>
+                                </div>
+
+                                <div className="nokam-order-card__meta">
+                                  <span
+                                    className="nokam-order-status"
+                                    style={
+                                      product.isActive
+                                        ? undefined
+                                        : { color: '#842E20' }
+                                    }
+                                  >
+                                    {product.isActive ? 'Active' : 'Inactive'}
+                                  </span>
+                                </div>
+                              </div>
+
+                              {variants.length === 0 ? (
+                                <p
+                                  className="nokam-account__aside-copy"
+                                  style={{
+                                    marginTop: '0.75rem',
+                                    marginBottom: 0,
+                                  }}
+                                >
+                                  No variants are linked to this product.
+                                </p>
+                              ) : (
+                                <ul
+                                  className="nokam-order-card__items"
+                                  style={{
+                                    marginTop: '0.875rem',
+                                    paddingTop: '0.875rem',
+                                    borderTop: '1px solid var(--nokam-border)',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '0.875rem',
+                                  }}
+                                >
+                                  {variants.map((variant) => {
+                                    const isAdjustOpen =
+                                      adjustTargetVariantId === variant.id;
+                                    const stockStateLabel =
+                                      variant.stock === 0
+                                        ? 'Out of Stock'
+                                        : variant.stock <
+                                          INVENTORY_LOW_STOCK_UPPER_BOUND
+                                        ? 'Low Stock'
+                                        : 'In Stock';
+
+                                    const deltaInputId = `nokam-admin-stock-delta-${variant.id}`;
+                                    const deltaErrorId = `nokam-admin-stock-delta-error-${variant.id}`;
+                                    const deltaHintId = `nokam-admin-stock-delta-hint-${variant.id}`;
+                                    const negativeErrorId = `nokam-admin-stock-negative-error-${variant.id}`;
+                                    const reasonInputId = `nokam-admin-stock-reason-${variant.id}`;
+                                    const reasonHintId = `nokam-admin-stock-reason-hint-${variant.id}`;
+                                    const reasonErrorId = `nokam-admin-stock-reason-error-${variant.id}`;
+                                    const formErrorId = `nokam-admin-stock-form-error-${variant.id}`;
+
+                                    const liveParsedDelta = isAdjustOpen
+                                      ? parseStockDeltaInput(adjustDeltaInput)
+                                      : null;
+                                    const trimmedDeltaRaw = isAdjustOpen
+                                      ? adjustDeltaInput.trim()
+                                      : '';
+                                    const isIncompleteSignOnly =
+                                      trimmedDeltaRaw === '-' ||
+                                      trimmedDeltaRaw === '+';
+                                    const liveDeltaError =
+                                      liveParsedDelta?.status === 'invalid' &&
+                                      !isIncompleteSignOnly
+                                        ? liveParsedDelta.error ?? null
+                                        : null;
+                                    const displayedDeltaError =
+                                      adjustDeltaError ?? liveDeltaError;
+
+                                    const liveExpectedStock =
+                                      liveParsedDelta?.status === 'valid' &&
+                                      liveParsedDelta.value !== undefined
+                                        ? variant.stock + liveParsedDelta.value
+                                        : null;
+                                    const liveIsOverflow =
+                                      liveExpectedStock !== null &&
+                                      !Number.isSafeInteger(liveExpectedStock);
+                                    const liveIsNegative =
+                                      liveExpectedStock !== null &&
+                                      Number.isSafeInteger(liveExpectedStock) &&
+                                      liveExpectedStock < 0;
+                                    const liveReasonLength = isAdjustOpen
+                                      ? adjustReason.trim().length
+                                      : 0;
+                                    const liveReasonValid =
+                                      liveReasonLength >=
+                                        ADMIN_REASON_MIN_LENGTH &&
+                                      liveReasonLength <=
+                                        ADMIN_REASON_MAX_LENGTH;
+                                    const displayedReasonError =
+                                      adjustReasonError ??
+                                      (isAdjustOpen &&
+                                      adjustReason.length > 0 &&
+                                      !liveReasonValid
+                                        ? `Reason must be between ${ADMIN_REASON_MIN_LENGTH} and ${ADMIN_REASON_MAX_LENGTH} trimmed characters.`
+                                        : null);
+                                    const canSubmitAdjustment =
+                                      isAdjustOpen &&
+                                      !isAdjustingStock &&
+                                      !isInventoryRefreshing &&
+                                      liveParsedDelta?.status === 'valid' &&
+                                      liveExpectedStock !== null &&
+                                      !liveIsOverflow &&
+                                      !liveIsNegative &&
+                                      liveReasonValid;
+
+                                    const deltaDescribedBy = [
+                                      deltaHintId,
+                                      displayedDeltaError ? deltaErrorId : null,
+                                      liveIsNegative || liveIsOverflow
+                                        ? negativeErrorId
+                                        : null,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' ');
+                                    const reasonDescribedBy = [
+                                      reasonHintId,
+                                      displayedReasonError
+                                        ? reasonErrorId
+                                        : null,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' ');
+
+                                    return (
+                                      <li
+                                        key={variant.id}
+                                        style={{
+                                          listStyle: 'none',
+                                          paddingBottom: '0.75rem',
+                                          borderBottom:
+                                            '1px solid var(--nokam-border)',
+                                        }}
+                                      >
+                                        <div
+                                          style={{
+                                            display: 'flex',
+                                            flexWrap: 'wrap',
+                                            justifyContent: 'space-between',
+                                            alignItems: 'center',
+                                            gap: '0.75rem 1rem',
+                                          }}
+                                        >
+                                          <div style={{ minWidth: '200px' }}>
+                                            <p
+                                              className="nokam-order-card__number"
+                                              style={{
+                                                fontSize: '0.95rem',
+                                                margin: 0,
+                                              }}
+                                            >
+                                              {variant.weightFullLabel ||
+                                                variant.weight}
+                                            </p>
+                                            <p
+                                              className="nokam-order-card__date"
+                                              style={{
+                                                margin: '0.2rem 0 0',
+                                                fontVariantNumeric:
+                                                  'tabular-nums',
+                                              }}
+                                            >
+                                              SKU {variant.sku}
+                                              <span aria-hidden="true">
+                                                {' '}
+                                                ·{' '}
+                                              </span>
+                                              {formatCurrency(variant.price)}
+                                              <span aria-hidden="true">
+                                                {' '}
+                                                ·{' '}
+                                              </span>
+                                              <span
+                                                style={
+                                                  variant.isActive
+                                                    ? undefined
+                                                    : { color: '#842E20' }
+                                                }
+                                              >
+                                                {variant.isActive
+                                                  ? 'Variant Active'
+                                                  : 'Variant Inactive'}
+                                              </span>
+                                            </p>
+                                          </div>
+
+                                          <div
+                                            style={{
+                                              display: 'flex',
+                                              flexWrap: 'wrap',
+                                              alignItems: 'center',
+                                              gap: '1rem',
+                                              fontVariantNumeric:
+                                                'tabular-nums',
+                                            }}
+                                          >
+                                            <span
+                                              className="nokam-order-status"
+                                              style={
+                                                variant.stock === 0 ||
+                                                variant.stock <
+                                                  INVENTORY_LOW_STOCK_UPPER_BOUND
+                                                  ? { color: '#842E20' }
+                                                  : undefined
+                                              }
+                                            >
+                                              {stockStateLabel}
+                                            </span>
+                                            <span
+                                              className="nokam-order-card__total"
+                                              style={{ fontSize: '0.95rem' }}
+                                            >
+                                              Stock:{' '}
+                                              {formatCount(variant.stock)}
+                                            </span>
+
+                                            {!isAdjustOpen && (
+                                              <button
+                                                type="button"
+                                                className="nokam-account__text-action"
+                                                disabled={
+                                                  isAdjustingStock ||
+                                                  isInventoryRefreshing ||
+                                                  isCancellingOrder
+                                                }
+                                                onClick={() =>
+                                                  handleOpenAdjustStock(variant)
+                                                }
+                                              >
+                                                Adjust Stock
+                                              </button>
+                                            )}
+                                          </div>
+                                        </div>
+
+                                        {isAdjustOpen && (
+                                          <form
+                                            className="nokam-account__form nokam-account__form--compact"
+                                            style={{
+                                              marginTop: '0.875rem',
+                                              paddingTop: '0.875rem',
+                                              borderTop:
+                                                '1px dashed var(--nokam-border)',
+                                            }}
+                                            noValidate
+                                            onSubmit={(event) => {
+                                              event.preventDefault();
+                                              void handleConfirmAdjustStock(
+                                                product,
+                                                variant
+                                              );
+                                            }}
+                                          >
+                                            <p
+                                              className="nokam-account__panel-kicker"
+                                              style={{ margin: 0 }}
+                                            >
+                                              Adjust Stock · {variant.sku}
+                                            </p>
+                                            {(!product.isActive ||
+                                              !variant.isActive) && (
+                                              <p
+                                                className="nokam-account__aside-copy"
+                                                style={{
+                                                  color: '#842E20',
+                                                  margin: '0.35rem 0 0',
+                                                }}
+                                              >
+                                                Notice: This{' '}
+                                                {!product.isActive &&
+                                                !variant.isActive
+                                                  ? 'product and variant are'
+                                                  : !product.isActive
+                                                  ? 'product is'
+                                                  : 'variant is'}{' '}
+                                                currently inactive.
+                                              </p>
+                                            )}
+
+                                            <dl
+                                              className="nokam-account__dl"
+                                              style={{
+                                                borderTop: 'none',
+                                                marginTop: '0.5rem',
+                                                marginBottom: '0.75rem',
+                                              }}
+                                            >
+                                              <MetricRow
+                                                label="Previous Stock"
+                                                value={formatCount(
+                                                  variant.stock
+                                                )}
+                                              />
+                                              <MetricRow
+                                                label="Adjustment Delta"
+                                                value={
+                                                  liveParsedDelta?.status ===
+                                                    'valid' &&
+                                                  liveParsedDelta.value !==
+                                                    undefined
+                                                    ? formatSignedDelta(
+                                                        liveParsedDelta.value
+                                                      )
+                                                    : '—'
+                                                }
+                                              />
+                                              <MetricRow
+                                                label="Expected New Stock"
+                                                value={
+                                                  liveExpectedStock !== null &&
+                                                  Number.isSafeInteger(
+                                                    liveExpectedStock
+                                                  )
+                                                    ? formatCount(
+                                                        liveExpectedStock
+                                                      )
+                                                    : '—'
+                                                }
+                                                emphasize
+                                              />
+                                            </dl>
+
+                                            {(liveIsNegative || liveIsOverflow) &&
+                                              liveExpectedStock !== null && (
+                                                <div
+                                                  id={negativeErrorId}
+                                                  className="nokam-account__form-error"
+                                                  role="alert"
+                                                  style={{
+                                                    marginBottom: '0.75rem',
+                                                  }}
+                                                >
+                                                  <AlertCircle
+                                                    size={16}
+                                                    strokeWidth={1.6}
+                                                    aria-hidden="true"
+                                                    className="nokam-account__inline-icon"
+                                                  />
+                                                  <span>
+                                                    {liveIsOverflow
+                                                      ? 'Resulting stock count exceeds the supported integer range.'
+                                                      : `Resulting stock cannot be negative (${formatCount(
+                                                          liveExpectedStock
+                                                        )}). Enter a smaller decrease.`}
+                                                  </span>
+                                                </div>
+                                              )}
+
+                                            {adjustFormError && (
+                                              <div
+                                                id={formErrorId}
+                                                className="nokam-account__form-error"
+                                                role="alert"
+                                                style={{
+                                                  marginBottom: '0.75rem',
+                                                }}
+                                              >
+                                                <AlertCircle
+                                                  size={16}
+                                                  strokeWidth={1.6}
+                                                  aria-hidden="true"
+                                                  className="nokam-account__inline-icon"
+                                                />
+                                                <span>{adjustFormError}</span>
+                                              </div>
+                                            )}
+
+                                            <div className="nokam-account__field">
+                                              <label
+                                                htmlFor={deltaInputId}
+                                                className="nokam-account__label"
+                                              >
+                                                Delta (non-zero integer)
+                                              </label>
+                                              <input
+                                                id={deltaInputId}
+                                                type="text"
+                                                inputMode="numeric"
+                                                autoComplete="off"
+                                                className="nokam-account__input"
+                                                style={{
+                                                  maxWidth: '240px',
+                                                  fontVariantNumeric:
+                                                    'tabular-nums',
+                                                }}
+                                                disabled={isAdjustingStock}
+                                                aria-invalid={
+                                                  displayedDeltaError ||
+                                                  liveIsNegative ||
+                                                  liveIsOverflow
+                                                    ? true
+                                                    : undefined
+                                                }
+                                                aria-describedby={
+                                                  deltaDescribedBy
+                                                }
+                                                value={adjustDeltaInput}
+                                                onChange={(event) => {
+                                                  setAdjustDeltaInput(
+                                                    event.target.value
+                                                  );
+                                                  if (adjustDeltaError) {
+                                                    setAdjustDeltaError(null);
+                                                  }
+                                                  if (adjustFormError) {
+                                                    setAdjustFormError(null);
+                                                  }
+                                                }}
+                                                placeholder="e.g. 12 or -3"
+                                              />
+                                              <p
+                                                id={deltaHintId}
+                                                className="nokam-order-card__date"
+                                                style={{
+                                                  margin: '0.3rem 0 0',
+                                                }}
+                                              >
+                                                Whole number between{' '}
+                                                {ADMIN_STOCK_DELTA_MIN.toLocaleString(
+                                                  'en-US'
+                                                )}{' '}
+                                                and +
+                                                {ADMIN_STOCK_DELTA_MAX.toLocaleString(
+                                                  'en-US'
+                                                )}
+                                                , excluding 0.
+                                              </p>
+                                              {displayedDeltaError && (
+                                                <div
+                                                  id={deltaErrorId}
+                                                  className="nokam-account__form-error"
+                                                  role="alert"
+                                                  style={{
+                                                    marginTop: '0.4rem',
+                                                  }}
+                                                >
+                                                  <AlertCircle
+                                                    size={16}
+                                                    strokeWidth={1.6}
+                                                    aria-hidden="true"
+                                                    className="nokam-account__inline-icon"
+                                                  />
+                                                  <span>
+                                                    {displayedDeltaError}
+                                                  </span>
+                                                </div>
+                                              )}
+                                            </div>
+
+                                            <div className="nokam-account__field">
+                                              <label
+                                                htmlFor={reasonInputId}
+                                                className="nokam-account__label"
+                                              >
+                                                Reason (required,{' '}
+                                                {ADMIN_REASON_MIN_LENGTH}–
+                                                {ADMIN_REASON_MAX_LENGTH}{' '}
+                                                characters)
+                                              </label>
+                                              <textarea
+                                                id={reasonInputId}
+                                                className="nokam-account__input nokam-checkout__textarea"
+                                                rows={3}
+                                                maxLength={
+                                                  ADMIN_REASON_MAX_LENGTH
+                                                }
+                                                required
+                                                disabled={isAdjustingStock}
+                                                aria-invalid={
+                                                  displayedReasonError
+                                                    ? true
+                                                    : undefined
+                                                }
+                                                aria-describedby={
+                                                  reasonDescribedBy
+                                                }
+                                                value={adjustReason}
+                                                onChange={(event) => {
+                                                  setAdjustReason(
+                                                    event.target.value
+                                                  );
+                                                  if (adjustReasonError) {
+                                                    setAdjustReasonError(null);
+                                                  }
+                                                  if (adjustFormError) {
+                                                    setAdjustFormError(null);
+                                                  }
+                                                }}
+                                                placeholder="Explain why stock is being adjusted (recorded in the audit log)"
+                                              />
+                                              <p
+                                                id={reasonHintId}
+                                                className="nokam-order-card__date"
+                                                style={{
+                                                  margin: '0.3rem 0 0',
+                                                  fontVariantNumeric:
+                                                    'tabular-nums',
+                                                }}
+                                              >
+                                                {formatCount(liveReasonLength)}{' '}
+                                                /{' '}
+                                                {formatCount(
+                                                  ADMIN_REASON_MAX_LENGTH
+                                                )}{' '}
+                                                trimmed characters.
+                                              </p>
+                                              {displayedReasonError && (
+                                                <div
+                                                  id={reasonErrorId}
+                                                  className="nokam-account__form-error"
+                                                  role="alert"
+                                                  style={{
+                                                    marginTop: '0.4rem',
+                                                  }}
+                                                >
+                                                  <AlertCircle
+                                                    size={16}
+                                                    strokeWidth={1.6}
+                                                    aria-hidden="true"
+                                                    className="nokam-account__inline-icon"
+                                                  />
+                                                  <span>
+                                                    {displayedReasonError}
+                                                  </span>
+                                                </div>
+                                              )}
+                                            </div>
+
+                                            <div className="nokam-account__edit-actions">
+                                              <button
+                                                type="submit"
+                                                className="nokam-btn nokam-btn--primary"
+                                                disabled={!canSubmitAdjustment}
+                                              >
+                                                <span>
+                                                  {isAdjustingStock
+                                                    ? 'Saving...'
+                                                    : 'Confirm Adjustment'}
+                                                </span>
+                                              </button>
+                                              <button
+                                                type="button"
+                                                className="nokam-btn nokam-btn--secondary"
+                                                disabled={isAdjustingStock}
+                                                onClick={
+                                                  handleDismissAdjustStock
+                                                }
+                                              >
+                                                Cancel
+                                              </button>
+                                            </div>
+                                          </form>
+                                        )}
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              )}
+                            </li>
+                          )
+                        )}
                       </ul>
                     </>
                   )}
