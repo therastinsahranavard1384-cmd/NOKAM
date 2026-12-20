@@ -20,11 +20,14 @@ import { useAuth } from '../context/AuthContext';
 import {
   ADMIN_DEFAULT_ORDERS_LIMIT,
   ADMIN_LOW_STOCK_THRESHOLD_DEFAULT,
+  ADMIN_MAX_LIST_LIMIT,
   ADMIN_REASON_MAX_LENGTH,
   ADMIN_REASON_MIN_LENGTH,
   ADMIN_STOCK_DELTA_MAX,
   ADMIN_STOCK_DELTA_MIN,
   adjustAdminVariantStock,
+  fetchAdminAuditLogs,
+  fetchAdminCustomers,
   fetchAdminDashboardStats,
   fetchAdminInventory,
   fetchAdminOrders,
@@ -32,11 +35,15 @@ import {
   isOrderEligibleForCancellation,
   transitionAdminOrderToCancelled,
   type AdminApiErrorCode,
+  type AdminAuditEntityType,
+  type AdminAuditLogRecord,
+  type AdminCustomerRecord,
   type AdminDashboardStats,
   type AdminInventoryProductRecord,
   type AdminOrderRecord,
   type AdminOrderStatus,
   type AdminProductVariantRecord,
+  type KnownAdminAuditEntityType,
 } from '../lib/adminApi';
 import { formatOrderStatusLabel, type OrderStatus } from '../lib/orderApi';
 
@@ -47,9 +54,19 @@ export interface AdminPageProps {
 }
 
 type AdminViewState = 'loading' | 'access_denied' | 'error' | 'ready';
-type AdminSectionTab = 'overview' | 'orders' | 'inventory';
+type AdminSectionTab =
+  | 'overview'
+  | 'orders'
+  | 'inventory'
+  | 'customers'
+  | 'audit-logs';
 type OrdersViewState = 'idle' | 'loading' | 'error' | 'ready';
 type InventoryViewState = 'idle' | 'loading' | 'error' | 'ready';
+type CustomersViewState = 'idle' | 'loading' | 'error' | 'ready';
+type AuditLogsViewState = 'idle' | 'loading' | 'error' | 'ready';
+type CustomerRoleFilter = 'all' | 'customer' | 'admin';
+type KnownAuditAction = 'order.cancelled' | 'variant.stock_adjusted';
+type AuditActionFilter = 'all' | KnownAuditAction;
 type InventoryFilterOption =
   | 'all'
   | 'active'
@@ -61,6 +78,21 @@ const ADMIN_TAB_ORDER: readonly AdminSectionTab[] = [
   'overview',
   'orders',
   'inventory',
+  'customers',
+  'audit-logs',
+];
+
+const AUDIT_ENTITY_TYPE_FILTER_OPTIONS: readonly KnownAdminAuditEntityType[] = [
+  'order',
+  'product',
+  'product_variant',
+  'profile',
+  'contact_message',
+];
+
+const AUDIT_ACTION_FILTER_OPTIONS: readonly KnownAuditAction[] = [
+  'order.cancelled',
+  'variant.stock_adjusted',
 ];
 
 const INVENTORY_LOW_STOCK_UPPER_BOUND = 5;
@@ -107,6 +139,165 @@ function parseStockDeltaInput(raw: string): ParsedStockDelta {
 
 function formatSignedDelta(delta: number): string {
   return delta > 0 ? `+${formatCount(delta)}` : formatCount(delta);
+}
+
+function formatSafeCustomerField(
+  value: string | null | undefined,
+  fallback: string
+): string {
+  if (typeof value !== 'string') {
+    return fallback;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : fallback;
+}
+
+function formatCustomerRoleLabel(role: AdminCustomerRecord['role']): string {
+  return role === 'admin' ? 'Admin' : 'Customer';
+}
+
+function formatSafeAuditText(
+  value: string | null | undefined,
+  fallback: string
+): string {
+  if (typeof value !== 'string') {
+    return fallback;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : fallback;
+}
+
+function formatAuditEntityTypeLabel(entityType: AdminAuditEntityType): string {
+  switch (entityType) {
+    case 'order':
+      return 'Order';
+    case 'product':
+      return 'Product';
+    case 'product_variant':
+      return 'Product Variant';
+    case 'profile':
+      return 'Profile';
+    case 'contact_message':
+      return 'Contact Message';
+    default:
+      return 'Unknown Entity';
+  }
+}
+
+function formatAuditActionLabel(action: string): string {
+  switch (action) {
+    case 'order.cancelled':
+      return 'Order Cancelled';
+    case 'variant.stock_adjusted':
+      return 'Variant Stock Adjusted';
+    default: {
+      const trimmed = action.trim();
+      return trimmed.length > 0 ? `Action: ${trimmed}` : 'Unknown Action';
+    }
+  }
+}
+
+function formatAuditOrderStatusValue(raw: unknown): string | null {
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+  return ORDER_STATUS_FILTER_OPTIONS.includes(trimmed as OrderStatus)
+    ? formatOrderStatusLabel(trimmed as OrderStatus)
+    : trimmed;
+}
+
+interface AuditMetadataEntry {
+  label: string;
+  value: string;
+}
+
+/**
+ * استخراج صرفاً فیلدهای مجاز (Allowlisted) برای اکشن‌های شناخته‌شده؛
+ * متادیتای دلخواه یا اکشن‌های ناشناخته هرگز به‌صورت خام یا HTML نمایش داده نمی‌شوند.
+ */
+function extractSafeAuditMetadata(
+  action: string,
+  metadata: Record<string, unknown>
+): AuditMetadataEntry[] {
+  const entries: AuditMetadataEntry[] = [];
+
+  if (action === 'order.cancelled') {
+    const orderNumber =
+      typeof metadata.order_number === 'string'
+        ? metadata.order_number.trim()
+        : '';
+    if (orderNumber.length > 0) {
+      entries.push({ label: 'Order Number', value: orderNumber });
+    }
+
+    const previousStatus = formatAuditOrderStatusValue(metadata.previous_status);
+    if (previousStatus) {
+      entries.push({ label: 'Previous Status', value: previousStatus });
+    }
+
+    const nextStatus = formatAuditOrderStatusValue(metadata.next_status);
+    if (nextStatus) {
+      entries.push({ label: 'Next Status', value: nextStatus });
+    }
+
+    if (typeof metadata.all_items_restored === 'boolean') {
+      entries.push({
+        label: 'All Items Restored',
+        value: metadata.all_items_restored ? 'Yes' : 'No',
+      });
+    }
+
+    if (
+      typeof metadata.restocked_units === 'number' &&
+      Number.isFinite(metadata.restocked_units)
+    ) {
+      entries.push({
+        label: 'Restocked Units',
+        value: formatCount(metadata.restocked_units),
+      });
+    }
+  } else if (action === 'variant.stock_adjusted') {
+    const sku = typeof metadata.sku === 'string' ? metadata.sku.trim() : '';
+    if (sku.length > 0) {
+      entries.push({ label: 'SKU', value: sku });
+    }
+
+    if (
+      typeof metadata.previous_stock === 'number' &&
+      Number.isFinite(metadata.previous_stock)
+    ) {
+      entries.push({
+        label: 'Previous Stock',
+        value: formatCount(metadata.previous_stock),
+      });
+    }
+
+    if (
+      typeof metadata.delta === 'number' &&
+      Number.isFinite(metadata.delta)
+    ) {
+      entries.push({
+        label: 'Delta',
+        value: formatSignedDelta(metadata.delta),
+      });
+    }
+
+    if (
+      typeof metadata.new_stock === 'number' &&
+      Number.isFinite(metadata.new_stock)
+    ) {
+      entries.push({
+        label: 'New Stock',
+        value: formatCount(metadata.new_stock),
+      });
+    }
+  }
+
+  return entries;
 }
 
 const ORDER_STATUS_FILTER_OPTIONS: readonly OrderStatus[] = [
@@ -212,6 +403,8 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
   const overviewTabRef = useRef<HTMLButtonElement | null>(null);
   const ordersTabRef = useRef<HTMLButtonElement | null>(null);
   const inventoryTabRef = useRef<HTMLButtonElement | null>(null);
+  const customersTabRef = useRef<HTMLButtonElement | null>(null);
+  const auditLogsTabRef = useRef<HTMLButtonElement | null>(null);
 
   // وضعیت بخش Orders
   const [ordersState, setOrdersState] = useState<OrdersViewState>('idle');
@@ -271,6 +464,43 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
   const [adjustFeedback, setAdjustFeedback] = useState<string | null>(null);
   const [isAdjustingStock, setIsAdjustingStock] = useState<boolean>(false);
 
+  // وضعیت بخش Customers (فقط‌خواندنی و مستقل)
+  const [customersState, setCustomersState] =
+    useState<CustomersViewState>('idle');
+  const [customers, setCustomers] = useState<AdminCustomerRecord[]>([]);
+  const [customersVerifiedUserId, setCustomersVerifiedUserId] = useState<
+    string | null
+  >(null);
+  const [customersErrorMessage, setCustomersErrorMessage] = useState<
+    string | null
+  >(null);
+  const [isCustomersRefreshing, setIsCustomersRefreshing] =
+    useState<boolean>(false);
+  const [customersRoleFilter, setCustomersRoleFilter] =
+    useState<CustomerRoleFilter>('all');
+  const [customersSearchQuery, setCustomersSearchQuery] = useState<string>('');
+  const [customersReloadTick, setCustomersReloadTick] = useState<number>(0);
+
+  // وضعیت بخش Audit Logs (فقط‌خواندنی و مستقل)
+  const [auditLogsState, setAuditLogsState] =
+    useState<AuditLogsViewState>('idle');
+  const [auditLogs, setAuditLogs] = useState<AdminAuditLogRecord[]>([]);
+  const [auditLogsVerifiedUserId, setAuditLogsVerifiedUserId] = useState<
+    string | null
+  >(null);
+  const [auditLogsErrorMessage, setAuditLogsErrorMessage] = useState<
+    string | null
+  >(null);
+  const [isAuditLogsRefreshing, setIsAuditLogsRefreshing] =
+    useState<boolean>(false);
+  const [auditLogsEntityTypeFilter, setAuditLogsEntityTypeFilter] = useState<
+    KnownAdminAuditEntityType | 'all'
+  >('all');
+  const [auditLogsActionFilter, setAuditLogsActionFilter] =
+    useState<AuditActionFilter>('all');
+  const [auditLogsSearchQuery, setAuditLogsSearchQuery] = useState<string>('');
+  const [auditLogsReloadTick, setAuditLogsReloadTick] = useState<number>(0);
+
   const userId = user?.id ?? null;
   const activeUserIdRef = useRef<string | null>(userId);
   const isMountedRef = useRef<boolean>(true);
@@ -280,8 +510,12 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
   const overviewRequestIdRef = useRef<number>(0);
   const inventoryRequestIdRef = useRef<number>(0);
   const adjustStockRequestIdRef = useRef<number>(0);
+  const customersRequestIdRef = useRef<number>(0);
+  const auditLogsRequestIdRef = useRef<number>(0);
   const isCancellingRef = useRef<boolean>(false);
   const isAdjustingStockRef = useRef<boolean>(false);
+  const isCustomersRefreshingRef = useRef<boolean>(false);
+  const isAuditLogsRefreshingRef = useRef<boolean>(false);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -292,8 +526,12 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
       overviewRequestIdRef.current += 1;
       inventoryRequestIdRef.current += 1;
       adjustStockRequestIdRef.current += 1;
+      customersRequestIdRef.current += 1;
+      auditLogsRequestIdRef.current += 1;
       isCancellingRef.current = false;
       isAdjustingStockRef.current = false;
+      isCustomersRefreshingRef.current = false;
+      isAuditLogsRefreshingRef.current = false;
     };
   }, []);
 
@@ -332,6 +570,27 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     []
   );
 
+  const clearCustomersData = useCallback((clearFilters = false) => {
+    setCustomers([]);
+    setCustomersVerifiedUserId(null);
+    setCustomersErrorMessage(null);
+    if (clearFilters) {
+      setCustomersSearchQuery('');
+      setCustomersRoleFilter('all');
+    }
+  }, []);
+
+  const clearAuditLogsData = useCallback((clearFilters = false) => {
+    setAuditLogs([]);
+    setAuditLogsVerifiedUserId(null);
+    setAuditLogsErrorMessage(null);
+    if (clearFilters) {
+      setAuditLogsSearchQuery('');
+      setAuditLogsEntityTypeFilter('all');
+      setAuditLogsActionFilter('all');
+    }
+  }, []);
+
   const lockOutAdminPanel = useCallback(
     (code: AdminApiErrorCode, message: string) => {
       sessionEpochRef.current += 1;
@@ -339,8 +598,12 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
       overviewRequestIdRef.current += 1;
       inventoryRequestIdRef.current += 1;
       adjustStockRequestIdRef.current += 1;
+      customersRequestIdRef.current += 1;
+      auditLogsRequestIdRef.current += 1;
       isCancellingRef.current = false;
       isAdjustingStockRef.current = false;
+      isCustomersRefreshingRef.current = false;
+      isAuditLogsRefreshingRef.current = false;
       setStats(null);
       setVerifiedUserId(null);
       setOverviewStatsError(null);
@@ -349,16 +612,27 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
       setOrdersState('idle');
       clearInventoryData(true, true);
       setInventoryState('idle');
+      clearCustomersData(true);
+      setCustomersState('idle');
+      clearAuditLogsData(true);
+      setAuditLogsState('idle');
       setIsRefreshing(false);
       setIsOrdersRefreshing(false);
       setIsCancellingOrder(false);
       setIsInventoryRefreshing(false);
       setIsAdjustingStock(false);
+      setIsCustomersRefreshing(false);
+      setIsAuditLogsRefreshing(false);
       setErrorCode(code);
       setErrorMessage(message);
       setViewState(isAccessDeniedError(code) ? 'access_denied' : 'error');
     },
-    [clearOrdersData, clearInventoryData]
+    [
+      clearOrdersData,
+      clearInventoryData,
+      clearCustomersData,
+      clearAuditLogsData,
+    ]
   );
 
   // پاک‌سازی کامل داده‌ها و باطل‌سازی توکن‌های درخواست در تغییر کاربر (از جمله A → B → A)، خروج یا تغییر پیکربندی
@@ -368,8 +642,12 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     overviewRequestIdRef.current += 1;
     inventoryRequestIdRef.current += 1;
     adjustStockRequestIdRef.current += 1;
+    customersRequestIdRef.current += 1;
+    auditLogsRequestIdRef.current += 1;
     isCancellingRef.current = false;
     isAdjustingStockRef.current = false;
+    isCustomersRefreshingRef.current = false;
+    isAuditLogsRefreshingRef.current = false;
     activeUserIdRef.current = userId;
     isConfiguredRef.current = isConfigured;
     setOverviewRefreshTick(0);
@@ -378,10 +656,16 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     setOrdersState('idle');
     clearInventoryData(true, true);
     setInventoryState('idle');
+    clearCustomersData(true);
+    setCustomersState('idle');
+    clearAuditLogsData(true);
+    setAuditLogsState('idle');
     setIsOrdersRefreshing(false);
     setIsCancellingOrder(false);
     setIsInventoryRefreshing(false);
     setIsAdjustingStock(false);
+    setIsCustomersRefreshing(false);
+    setIsAuditLogsRefreshing(false);
 
     return () => {
       sessionEpochRef.current += 1;
@@ -389,10 +673,22 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
       overviewRequestIdRef.current += 1;
       inventoryRequestIdRef.current += 1;
       adjustStockRequestIdRef.current += 1;
+      customersRequestIdRef.current += 1;
+      auditLogsRequestIdRef.current += 1;
       isCancellingRef.current = false;
       isAdjustingStockRef.current = false;
+      isCustomersRefreshingRef.current = false;
+      isAuditLogsRefreshingRef.current = false;
     };
-  }, [userId, isConfigured, isInitializing, clearOrdersData, clearInventoryData]);
+  }, [
+    userId,
+    isConfigured,
+    isInitializing,
+    clearOrdersData,
+    clearInventoryData,
+    clearCustomersData,
+    clearAuditLogsData,
+  ]);
 
   // بررسی دسترسی ادمین و دریافت آمار Overview
   useEffect(() => {
@@ -447,10 +743,15 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
 
         if (!result.ok) {
           // Fail-Closed: در هر خطایی (به‌ویژه خطای دسترسی یا تغییر نشست) تمام داده‌ها پاک می‌شوند
+          auditLogsRequestIdRef.current += 1;
+          isAuditLogsRefreshingRef.current = false;
           setStats(null);
           setVerifiedUserId(null);
           clearOrdersData(true);
           setOrdersState('idle');
+          clearAuditLogsData(true);
+          setAuditLogsState('idle');
+          setIsAuditLogsRefreshing(false);
           setErrorCode(result.code);
           setErrorMessage(result.error);
           setViewState(
@@ -469,10 +770,15 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
         if (!isRequestCurrent()) {
           return;
         }
+        auditLogsRequestIdRef.current += 1;
+        isAuditLogsRefreshingRef.current = false;
         setStats(null);
         setVerifiedUserId(null);
         clearOrdersData(true);
         setOrdersState('idle');
+        clearAuditLogsData(true);
+        setAuditLogsState('idle');
+        setIsAuditLogsRefreshing(false);
         setErrorCode('unknown');
         setErrorMessage(
           'Unable to load dashboard statistics right now. Please try again.'
@@ -497,6 +803,7 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     userId,
     reloadTick,
     clearOrdersData,
+    clearAuditLogsData,
   ]);
 
   const isSessionMatched =
@@ -776,6 +1083,219 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     lockOutAdminPanel,
   ]);
 
+  // دریافت فهرست فقط‌خواندنی مشتریان هنگام فعال بودن تب Customers و تأیید دسترسی ادمین
+  useEffect(() => {
+    if (
+      effectiveViewState !== 'ready' ||
+      !isSessionMatched ||
+      !userId ||
+      activeTab !== 'customers'
+    ) {
+      return;
+    }
+
+    customersRequestIdRef.current += 1;
+    const requestCustomersId = customersRequestIdRef.current;
+    const requestSessionEpoch = sessionEpochRef.current;
+    let isCancelled = false;
+
+    const isRequestCurrent = () =>
+      !isCancelled &&
+      isMountedRef.current &&
+      isConfiguredRef.current &&
+      activeUserIdRef.current === userId &&
+      customersRequestIdRef.current === requestCustomersId &&
+      sessionEpochRef.current === requestSessionEpoch;
+
+    const loadCustomers = async () => {
+      isCustomersRefreshingRef.current = true;
+      setCustomers([]);
+      setCustomersVerifiedUserId(null);
+      setCustomersErrorMessage(null);
+      setCustomersState('loading');
+      setIsCustomersRefreshing(true);
+
+      try {
+        const result = await fetchAdminCustomers({
+          role: customersRoleFilter,
+          limit: ADMIN_MAX_LIST_LIMIT,
+          expectedUserId: userId,
+        });
+
+        if (!isRequestCurrent()) {
+          return;
+        }
+
+        if (!result.ok) {
+          if (
+            isAccessDeniedError(result.code) ||
+            result.code === 'session_changed' ||
+            result.code === 'unconfigured'
+          ) {
+            lockOutAdminPanel(result.code, result.error);
+            return;
+          }
+
+          setCustomers([]);
+          setCustomersVerifiedUserId(null);
+          setCustomersErrorMessage(result.error);
+          setCustomersState('error');
+          return;
+        }
+
+        setCustomers(result.customers);
+        setCustomersVerifiedUserId(userId);
+        setCustomersErrorMessage(null);
+        setCustomersState('ready');
+      } catch {
+        if (!isRequestCurrent()) {
+          return;
+        }
+        setCustomers([]);
+        setCustomersVerifiedUserId(null);
+        setCustomersErrorMessage(
+          'Unable to load customer profiles right now. Please try again.'
+        );
+        setCustomersState('error');
+      } finally {
+        if (customersRequestIdRef.current === requestCustomersId) {
+          isCustomersRefreshingRef.current = false;
+        }
+        if (isRequestCurrent()) {
+          setIsCustomersRefreshing(false);
+        }
+      }
+    };
+
+    void loadCustomers();
+
+    return () => {
+      isCancelled = true;
+      if (customersRequestIdRef.current === requestCustomersId) {
+        isCustomersRefreshingRef.current = false;
+      }
+    };
+  }, [
+    effectiveViewState,
+    isSessionMatched,
+    activeTab,
+    customersRoleFilter,
+    customersReloadTick,
+    userId,
+    lockOutAdminPanel,
+  ]);
+
+  // دریافت فقط‌خواندنی لاگ‌های ممیزی هنگام فعال بودن تب Audit Logs و تأیید دسترسی ادمین
+  useEffect(() => {
+    if (
+      effectiveViewState !== 'ready' ||
+      !isSessionMatched ||
+      !userId ||
+      activeTab !== 'audit-logs'
+    ) {
+      return;
+    }
+
+    if (isAuditLogsRefreshingRef.current) {
+      return;
+    }
+
+    auditLogsRequestIdRef.current += 1;
+    const requestAuditLogsId = auditLogsRequestIdRef.current;
+    const requestSessionEpoch = sessionEpochRef.current;
+    let isCancelled = false;
+
+    const isRequestCurrent = () =>
+      !isCancelled &&
+      isMountedRef.current &&
+      isConfiguredRef.current &&
+      activeUserIdRef.current === userId &&
+      auditLogsRequestIdRef.current === requestAuditLogsId &&
+      sessionEpochRef.current === requestSessionEpoch;
+
+    const loadAuditLogs = async () => {
+      // قفل همگام پیش از اولین await برای جلوگیری از درخواست تکراری
+      isAuditLogsRefreshingRef.current = true;
+      setAuditLogs([]);
+      setAuditLogsVerifiedUserId(null);
+      setAuditLogsErrorMessage(null);
+      setAuditLogsState('loading');
+      setIsAuditLogsRefreshing(true);
+
+      try {
+        const result = await fetchAdminAuditLogs({
+          entityType: auditLogsEntityTypeFilter,
+          ...(auditLogsActionFilter !== 'all'
+            ? { action: auditLogsActionFilter }
+            : {}),
+          limit: ADMIN_MAX_LIST_LIMIT,
+          expectedUserId: userId,
+        });
+
+        if (!isRequestCurrent()) {
+          return;
+        }
+
+        if (!result.ok) {
+          if (
+            isAccessDeniedError(result.code) ||
+            result.code === 'session_changed' ||
+            result.code === 'unconfigured'
+          ) {
+            lockOutAdminPanel(result.code, result.error);
+            return;
+          }
+
+          setAuditLogs([]);
+          setAuditLogsVerifiedUserId(null);
+          setAuditLogsErrorMessage(result.error);
+          setAuditLogsState('error');
+          return;
+        }
+
+        setAuditLogs(result.logs);
+        setAuditLogsVerifiedUserId(userId);
+        setAuditLogsErrorMessage(null);
+        setAuditLogsState('ready');
+      } catch {
+        if (!isRequestCurrent()) {
+          return;
+        }
+        setAuditLogs([]);
+        setAuditLogsVerifiedUserId(null);
+        setAuditLogsErrorMessage(
+          'Unable to load audit logs right now. Please try again.'
+        );
+        setAuditLogsState('error');
+      } finally {
+        if (auditLogsRequestIdRef.current === requestAuditLogsId) {
+          isAuditLogsRefreshingRef.current = false;
+        }
+        if (isRequestCurrent()) {
+          setIsAuditLogsRefreshing(false);
+        }
+      }
+    };
+
+    void loadAuditLogs();
+
+    return () => {
+      isCancelled = true;
+      if (auditLogsRequestIdRef.current === requestAuditLogsId) {
+        isAuditLogsRefreshingRef.current = false;
+      }
+    };
+  }, [
+    effectiveViewState,
+    isSessionMatched,
+    activeTab,
+    auditLogsEntityTypeFilter,
+    auditLogsActionFilter,
+    auditLogsReloadTick,
+    userId,
+    lockOutAdminPanel,
+  ]);
+
   const handleRetryOverview = useCallback(() => {
     if (
       isInitializing ||
@@ -789,6 +1309,10 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     }
     overviewRequestIdRef.current += 1;
     inventoryRequestIdRef.current += 1;
+    customersRequestIdRef.current += 1;
+    auditLogsRequestIdRef.current += 1;
+    isCustomersRefreshingRef.current = false;
+    isAuditLogsRefreshingRef.current = false;
     setStats(null);
     setVerifiedUserId(null);
     setOverviewStatsError(null);
@@ -797,6 +1321,12 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     setOrdersState('idle');
     clearInventoryData(true, false);
     setInventoryState('idle');
+    clearCustomersData(false);
+    setCustomersState('idle');
+    clearAuditLogsData(false);
+    setAuditLogsState('idle');
+    setIsCustomersRefreshing(false);
+    setIsAuditLogsRefreshing(false);
     setErrorCode(null);
     setErrorMessage(null);
     setViewState('loading');
@@ -808,6 +1338,8 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     isAdjustingStock,
     clearOrdersData,
     clearInventoryData,
+    clearCustomersData,
+    clearAuditLogsData,
   ]);
 
   const handleRefreshOrders = useCallback(() => {
@@ -854,6 +1386,136 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     clearInventoryData,
   ]);
 
+  const handleRefreshCustomers = useCallback(() => {
+    if (
+      isInitializing ||
+      isCustomersRefreshingRef.current ||
+      isCustomersRefreshing ||
+      isCancellingRef.current ||
+      isCancellingOrder ||
+      isAdjustingStockRef.current ||
+      isAdjustingStock
+    ) {
+      return;
+    }
+    clearCustomersData(false);
+    setCustomersState('loading');
+    setCustomersReloadTick((tick) => tick + 1);
+  }, [
+    isInitializing,
+    isCustomersRefreshing,
+    isCancellingOrder,
+    isAdjustingStock,
+    clearCustomersData,
+  ]);
+
+  const handleCustomersRoleFilterChange = (nextValue: string) => {
+    const valid =
+      nextValue === 'all' || nextValue === 'customer' || nextValue === 'admin';
+    if (
+      !valid ||
+      isCustomersRefreshingRef.current ||
+      isCustomersRefreshing ||
+      isCancellingRef.current ||
+      isCancellingOrder ||
+      isAdjustingStockRef.current ||
+      isAdjustingStock
+    ) {
+      return;
+    }
+    clearCustomersData(false);
+    setCustomersState('loading');
+    setCustomersRoleFilter(nextValue as CustomerRoleFilter);
+  };
+
+  const handleRefreshAuditLogs = useCallback(() => {
+    if (
+      isInitializing ||
+      isAuditLogsRefreshingRef.current ||
+      isAuditLogsRefreshing ||
+      isCancellingRef.current ||
+      isCancellingOrder ||
+      isAdjustingStockRef.current ||
+      isAdjustingStock
+    ) {
+      return;
+    }
+    clearAuditLogsData(false);
+    setAuditLogsState('loading');
+    setAuditLogsReloadTick((tick) => tick + 1);
+  }, [
+    isInitializing,
+    isAuditLogsRefreshing,
+    isCancellingOrder,
+    isAdjustingStock,
+    clearAuditLogsData,
+  ]);
+
+  const handleAuditLogsEntityTypeFilterChange = (nextValue: string) => {
+    const valid =
+      nextValue === 'all' ||
+      AUDIT_ENTITY_TYPE_FILTER_OPTIONS.includes(
+        nextValue as KnownAdminAuditEntityType
+      );
+    if (
+      !valid ||
+      isAuditLogsRefreshingRef.current ||
+      isAuditLogsRefreshing ||
+      isCancellingRef.current ||
+      isCancellingOrder ||
+      isAdjustingStockRef.current ||
+      isAdjustingStock
+    ) {
+      return;
+    }
+    clearAuditLogsData(false);
+    setAuditLogsState('loading');
+    setAuditLogsEntityTypeFilter(
+      nextValue as KnownAdminAuditEntityType | 'all'
+    );
+  };
+
+  const handleAuditLogsActionFilterChange = (nextValue: string) => {
+    const valid =
+      nextValue === 'all' ||
+      AUDIT_ACTION_FILTER_OPTIONS.includes(nextValue as KnownAuditAction);
+    if (
+      !valid ||
+      isAuditLogsRefreshingRef.current ||
+      isAuditLogsRefreshing ||
+      isCancellingRef.current ||
+      isCancellingOrder ||
+      isAdjustingStockRef.current ||
+      isAdjustingStock
+    ) {
+      return;
+    }
+    clearAuditLogsData(false);
+    setAuditLogsState('loading');
+    setAuditLogsActionFilter(nextValue as AuditActionFilter);
+  };
+
+  const handleClearAuditLogsFilters = () => {
+    const hasServerFilter =
+      auditLogsEntityTypeFilter !== 'all' || auditLogsActionFilter !== 'all';
+    if (!hasServerFilter) {
+      setAuditLogsSearchQuery('');
+      return;
+    }
+    if (
+      isAuditLogsRefreshingRef.current ||
+      isAuditLogsRefreshing ||
+      isCancellingRef.current ||
+      isCancellingOrder ||
+      isAdjustingStockRef.current ||
+      isAdjustingStock
+    ) {
+      return;
+    }
+    clearAuditLogsData(true);
+    setAuditLogsState('loading');
+  };
+
   const handleHeaderRefresh = useCallback(() => {
     if (activeTab === 'orders') {
       handleRefreshOrders();
@@ -863,11 +1525,21 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
       handleRefreshInventory();
       return;
     }
+    if (activeTab === 'customers') {
+      handleRefreshCustomers();
+      return;
+    }
+    if (activeTab === 'audit-logs') {
+      handleRefreshAuditLogs();
+      return;
+    }
     handleRetryOverview();
   }, [
     activeTab,
     handleRefreshOrders,
     handleRefreshInventory,
+    handleRefreshCustomers,
+    handleRefreshAuditLogs,
     handleRetryOverview,
   ]);
 
@@ -889,6 +1561,12 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
       } else if (nextTab === 'inventory') {
         clearInventoryData(true, false);
         setInventoryState('loading');
+      } else if (nextTab === 'customers') {
+        clearCustomersData(false);
+        setCustomersState('loading');
+      } else if (nextTab === 'audit-logs') {
+        clearAuditLogsData(false);
+        setAuditLogsState('loading');
       }
     },
     [
@@ -897,6 +1575,8 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
       isAdjustingStock,
       clearOrdersData,
       clearInventoryData,
+      clearCustomersData,
+      clearAuditLogsData,
     ]
   );
 
@@ -933,7 +1613,11 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
         ? overviewTabRef
         : nextTab === 'orders'
         ? ordersTabRef
-        : inventoryTabRef;
+        : nextTab === 'inventory'
+        ? inventoryTabRef
+        : nextTab === 'customers'
+        ? customersTabRef
+        : auditLogsTabRef;
     targetRef.current?.focus();
   };
 
@@ -1351,16 +2035,74 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
     };
   }, [filteredInventoryProducts]);
 
+  const filteredCustomers = useMemo(() => {
+    const query = customersSearchQuery.trim().toLowerCase();
+    if (query.length === 0) {
+      return customers;
+    }
+    return customers.filter((customer) => {
+      const name = (customer.fullName ?? '').toLowerCase();
+      const email = (customer.email ?? '').toLowerCase();
+      return name.includes(query) || email.includes(query);
+    });
+  }, [customers, customersSearchQuery]);
+
+  const filteredAuditLogs = useMemo(() => {
+    const query = auditLogsSearchQuery.trim().toLowerCase();
+    if (query.length === 0) {
+      return auditLogs;
+    }
+    return auditLogs.filter((log) => {
+      const actionRaw = log.action.toLowerCase();
+      const actionLabel = formatAuditActionLabel(log.action).toLowerCase();
+      const entityRaw = log.entityType.toLowerCase();
+      const entityLabel = formatAuditEntityTypeLabel(
+        log.entityType
+      ).toLowerCase();
+      const reason = (log.reason ?? '').toLowerCase();
+      const entityId = (log.entityId ?? '').toLowerCase();
+      const actorId = (log.actorId ?? '').toLowerCase();
+      const safeMetadataMatches = extractSafeAuditMetadata(
+        log.action,
+        log.metadata
+      ).some((entry) => entry.value.toLowerCase().includes(query));
+
+      return (
+        actionRaw.includes(query) ||
+        actionLabel.includes(query) ||
+        entityRaw.includes(query) ||
+        entityLabel.includes(query) ||
+        reason.includes(query) ||
+        entityId.includes(query) ||
+        actorId.includes(query) ||
+        safeMetadataMatches
+      );
+    });
+  }, [auditLogs, auditLogsSearchQuery]);
+
   const isOrdersSessionMatched =
     isSessionMatched && ordersVerifiedUserId === userId;
   const isInventorySessionMatched =
     isSessionMatched && inventoryVerifiedUserId === userId;
+  const isCustomersSessionMatched =
+    isSessionMatched && customersVerifiedUserId === userId;
+  const isAuditLogsSessionMatched =
+    isSessionMatched && auditLogsVerifiedUserId === userId;
+  const isCustomersLimitReached = customers.length >= ADMIN_MAX_LIST_LIMIT;
+  const isAuditLogsLimitReached = auditLogs.length >= ADMIN_MAX_LIST_LIMIT;
+  const hasAuditLogsServerFilter =
+    auditLogsEntityTypeFilter !== 'all' || auditLogsActionFilter !== 'all';
+  const hasAuditLogsSearch = auditLogsSearchQuery.trim().length > 0;
   const isMutationInProgress = isCancellingOrder || isAdjustingStock;
   const isHeaderRefreshBusy =
     activeTab === 'orders'
       ? isOrdersRefreshing || isMutationInProgress
       : activeTab === 'inventory'
       ? isInventoryRefreshing || isMutationInProgress
+      : activeTab === 'customers'
+      ? isCustomersRefreshing || isMutationInProgress
+      : activeTab === 'audit-logs'
+      ? isAuditLogsRefreshing || isMutationInProgress
       : isRefreshing || isMutationInProgress;
 
   return (
@@ -1524,6 +2266,10 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
                     ? 'Order Management'
                     : activeTab === 'inventory'
                     ? 'Inventory Management'
+                    : activeTab === 'customers'
+                    ? 'Customer Directory'
+                    : activeTab === 'audit-logs'
+                    ? 'Audit Logs'
                     : 'Roastery Overview'}
                 </h1>
                 <p
@@ -1534,6 +2280,10 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
                     `Showing up to ${formatCount(ADMIN_DEFAULT_ORDERS_LIMIT)} recent orders from the connected database`
                   ) : activeTab === 'inventory' ? (
                     'All active and inactive products and variants from the connected database'
+                  ) : activeTab === 'customers' ? (
+                    `Read-only list of up to ${formatCount(ADMIN_MAX_LIST_LIMIT)} customer profiles from the connected database`
+                  ) : activeTab === 'audit-logs' ? (
+                    `Read-only history limited to the latest ${formatCount(ADMIN_MAX_LIST_LIMIT)} admin audit records`
                   ) : stats ? (
                     <>
                       Updated {formatGeneratedAt(stats.generatedAt)}
@@ -1559,13 +2309,14 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
               </button>
             </header>
 
-            {/* ناوبری داخلی پنل مدیریت: Overview، Orders و Inventory */}
+            {/* ناوبری داخلی پنل مدیریت: Overview، Orders، Inventory، Customers و Audit Logs */}
             <div
               className="nokam-account__tabs"
               role="tablist"
               aria-label="Admin dashboard sections"
               style={{
-                maxWidth: '560px',
+                maxWidth: '780px',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
                 marginBottom: 'clamp(1.75rem, 3.5vw, 2.5rem)',
               }}
             >
@@ -1619,6 +2370,40 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
                 onKeyDown={(event) => handleTabKeyDown(event, 'inventory')}
               >
                 Inventory
+              </button>
+              <button
+                ref={customersTabRef}
+                type="button"
+                role="tab"
+                id="nokam-admin-tab-customers"
+                tabIndex={activeTab === 'customers' ? 0 : -1}
+                aria-selected={activeTab === 'customers'}
+                aria-controls="nokam-admin-panel-customers"
+                disabled={isMutationInProgress}
+                className={`nokam-account__tab ${
+                  activeTab === 'customers' ? 'nokam-account__tab--active' : ''
+                }`}
+                onClick={() => switchTab('customers')}
+                onKeyDown={(event) => handleTabKeyDown(event, 'customers')}
+              >
+                Customers
+              </button>
+              <button
+                ref={auditLogsTabRef}
+                type="button"
+                role="tab"
+                id="nokam-admin-tab-audit-logs"
+                tabIndex={activeTab === 'audit-logs' ? 0 : -1}
+                aria-selected={activeTab === 'audit-logs'}
+                aria-controls="nokam-admin-panel-audit-logs"
+                disabled={isMutationInProgress}
+                className={`nokam-account__tab ${
+                  activeTab === 'audit-logs' ? 'nokam-account__tab--active' : ''
+                }`}
+                onClick={() => switchTab('audit-logs')}
+                onKeyDown={(event) => handleTabKeyDown(event, 'audit-logs')}
+              >
+                Audit Logs
               </button>
             </div>
 
@@ -2459,7 +3244,7 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
                   )}
                 </article>
               </div>
-            ) : (
+            ) : activeTab === 'inventory' ? (
               <div
                 id="nokam-admin-panel-inventory"
                 role="tabpanel"
@@ -3264,6 +4049,681 @@ export function AdminPage({ onGoHome, onOpenAccount }: AdminPageProps = {}) {
                             </li>
                           )
                         )}
+                      </ul>
+                    </>
+                  )}
+                </article>
+              </div>
+            ) : activeTab === 'customers' ? (
+              <div
+                id="nokam-admin-panel-customers"
+                role="tabpanel"
+                aria-labelledby="nokam-admin-tab-customers"
+                className="nokam-account__tabpanel"
+              >
+                <article
+                  className="nokam-account__panel"
+                  aria-labelledby="nokam-admin-customers-list-title"
+                >
+                  <div
+                    className="nokam-account__panel-head"
+                    style={{ alignItems: 'flex-end', gap: '1rem' }}
+                  >
+                    <div>
+                      <p className="nokam-account__panel-kicker">
+                        Accounts (Read-Only)
+                      </p>
+                      <h2
+                        id="nokam-admin-customers-list-title"
+                        className="nokam-account__panel-title"
+                      >
+                        Customers
+                      </h2>
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'flex-end',
+                        gap: '0.75rem',
+                      }}
+                    >
+                      <div
+                        className="nokam-account__field"
+                        style={{ margin: 0, minWidth: '210px' }}
+                      >
+                        <label
+                          htmlFor="nokam-admin-customers-search"
+                          className="nokam-account__label"
+                        >
+                          Search
+                        </label>
+                        <input
+                          id="nokam-admin-customers-search"
+                          type="search"
+                          className="nokam-account__input"
+                          value={customersSearchQuery}
+                          disabled={isCustomersRefreshing}
+                          onChange={(event) =>
+                            setCustomersSearchQuery(event.target.value)
+                          }
+                          placeholder="Name or email"
+                        />
+                      </div>
+
+                      <div
+                        className="nokam-account__field"
+                        style={{ margin: 0, minWidth: '165px' }}
+                      >
+                        <label
+                          htmlFor="nokam-admin-customers-role-filter"
+                          className="nokam-account__label"
+                        >
+                          Role
+                        </label>
+                        <select
+                          id="nokam-admin-customers-role-filter"
+                          className="nokam-account__select"
+                          style={{ width: '100%' }}
+                          value={customersRoleFilter}
+                          disabled={isCustomersRefreshing}
+                          onChange={(event) =>
+                            handleCustomersRoleFilterChange(event.target.value)
+                          }
+                        >
+                          <option value="all">All</option>
+                          <option value="customer">Customer</option>
+                          <option value="admin">Admin</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  {customersState === 'idle' || customersState === 'loading' ? (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      aria-busy="true"
+                      style={{ paddingBlock: '1.5rem' }}
+                    >
+                      <p
+                        className="nokam-account__aside-copy"
+                        style={{ marginTop: 0 }}
+                      >
+                        Loading customer profiles from the connected database...
+                      </p>
+                      <span
+                        className="nokam-route-fallback__rule"
+                        aria-hidden="true"
+                        style={{ display: 'block' }}
+                      />
+                    </div>
+                  ) : customersState === 'error' ||
+                    !isCustomersSessionMatched ? (
+                    <div style={{ paddingBlock: '0.5rem' }}>
+                      <div className="nokam-account__form-error" role="alert">
+                        <AlertCircle
+                          size={16}
+                          strokeWidth={1.6}
+                          aria-hidden="true"
+                          className="nokam-account__inline-icon"
+                        />
+                        <span>
+                          {customersErrorMessage ??
+                            'Unable to load customer profiles right now.'}
+                        </span>
+                      </div>
+                      <div
+                        className="nokam-account__edit-actions"
+                        style={{ marginTop: '1rem' }}
+                      >
+                        <button
+                          type="button"
+                          className="nokam-btn nokam-btn--primary"
+                          disabled={
+                            isCustomersRefreshing || isMutationInProgress
+                          }
+                          onClick={handleRefreshCustomers}
+                        >
+                          <RefreshCw
+                            size={16}
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {isCustomersRefreshing ? 'Retrying...' : 'Retry'}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : customers.length === 0 ? (
+                    <div className="nokam-orders-empty">
+                      <p className="nokam-account__aside-copy">
+                        {customersRoleFilter === 'all'
+                          ? 'No customer profiles were found in the connected database.'
+                          : `No profiles with role "${formatCustomerRoleLabel(
+                              customersRoleFilter
+                            )}" were found.`}
+                      </p>
+                      {customersRoleFilter !== 'all' && (
+                        <button
+                          type="button"
+                          className="nokam-account__text-action"
+                          onClick={() => handleCustomersRoleFilterChange('all')}
+                        >
+                          Show All Roles
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      {isCustomersLimitReached && (
+                        <div
+                          className="nokam-account__inline-status"
+                          role="note"
+                          style={{ marginBottom: '1rem' }}
+                        >
+                          <Info
+                            size={15}
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            Showing the maximum limit of{' '}
+                            {formatCount(ADMIN_MAX_LIST_LIMIT)} matching
+                            profiles. Not all customers may be displayed.
+                          </span>
+                        </div>
+                      )}
+
+                      {filteredCustomers.length === 0 ? (
+                        <div className="nokam-orders-empty">
+                          <p className="nokam-account__aside-copy">
+                            No customers match the current search.
+                          </p>
+                          <button
+                            type="button"
+                            className="nokam-account__text-action"
+                            onClick={() => setCustomersSearchQuery('')}
+                          >
+                            Clear Search
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <p
+                            className="nokam-order-card__date"
+                            style={{
+                              marginBottom: '1rem',
+                              fontVariantNumeric: 'tabular-nums',
+                            }}
+                          >
+                            {customersSearchQuery.trim().length > 0
+                              ? `${formatCount(
+                                  filteredCustomers.length
+                                )} of ${formatCount(customers.length)}`
+                              : formatCount(filteredCustomers.length)}{' '}
+                            {filteredCustomers.length === 1
+                              ? 'customer'
+                              : 'customers'}{' '}
+                            {customersSearchQuery.trim().length > 0
+                              ? 'matched'
+                              : 'loaded'}
+                            {customersRoleFilter !== 'all' && (
+                              <>
+                                <span aria-hidden="true"> · </span>
+                                Role:{' '}
+                                {formatCustomerRoleLabel(customersRoleFilter)}
+                              </>
+                            )}
+                          </p>
+
+                          <ul className="nokam-order-list">
+                            {filteredCustomers.map((customer) => {
+                              const displayName = formatSafeCustomerField(
+                                customer.fullName,
+                                'Unnamed Account'
+                              );
+                              const displayEmail = formatSafeCustomerField(
+                                customer.email,
+                                'Not provided'
+                              );
+                              const joinedDate = formatGeneratedAt(
+                                customer.createdAt
+                              );
+
+                              return (
+                                <li
+                                  key={customer.id}
+                                  className="nokam-order-card"
+                                >
+                                  <div className="nokam-order-card__head">
+                                    <div>
+                                      <p className="nokam-order-card__number">
+                                        {displayName}
+                                      </p>
+                                      <p
+                                        className="nokam-order-card__date"
+                                        style={{ overflowWrap: 'anywhere' }}
+                                      >
+                                        {displayEmail}
+                                      </p>
+                                    </div>
+
+                                    <div className="nokam-order-card__meta">
+                                      <span className="nokam-order-status">
+                                        {formatCustomerRoleLabel(customer.role)}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  <div
+                                    className="nokam-order-card__totals"
+                                    style={{
+                                      justifyContent: 'space-between',
+                                      alignItems: 'center',
+                                      borderTop: 'none',
+                                      paddingTop: '0.5rem',
+                                      fontVariantNumeric: 'tabular-nums',
+                                    }}
+                                  >
+                                    <span>Joined: {joinedDate}</span>
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </>
+                      )}
+                    </>
+                  )}
+                </article>
+              </div>
+            ) : (
+              <div
+                id="nokam-admin-panel-audit-logs"
+                role="tabpanel"
+                aria-labelledby="nokam-admin-tab-audit-logs"
+                className="nokam-account__tabpanel"
+              >
+                <article
+                  className="nokam-account__panel"
+                  aria-labelledby="nokam-admin-audit-logs-list-title"
+                >
+                  <div
+                    className="nokam-account__panel-head"
+                    style={{ alignItems: 'flex-end', gap: '1rem' }}
+                  >
+                    <div>
+                      <p className="nokam-account__panel-kicker">
+                        History (Read-Only)
+                      </p>
+                      <h2
+                        id="nokam-admin-audit-logs-list-title"
+                        className="nokam-account__panel-title"
+                      >
+                        Audit Logs
+                      </h2>
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'flex-end',
+                        gap: '0.75rem',
+                      }}
+                    >
+                      <div
+                        className="nokam-account__field"
+                        style={{ margin: 0, minWidth: '210px' }}
+                      >
+                        <label
+                          htmlFor="nokam-admin-audit-logs-search"
+                          className="nokam-account__label"
+                        >
+                          Search
+                        </label>
+                        <input
+                          id="nokam-admin-audit-logs-search"
+                          type="search"
+                          className="nokam-account__input"
+                          value={auditLogsSearchQuery}
+                          disabled={isAuditLogsRefreshing}
+                          onChange={(event) =>
+                            setAuditLogsSearchQuery(event.target.value)
+                          }
+                          placeholder="Action, reason, ID, SKU, order #"
+                        />
+                      </div>
+
+                      <div
+                        className="nokam-account__field"
+                        style={{ margin: 0, minWidth: '175px' }}
+                      >
+                        <label
+                          htmlFor="nokam-admin-audit-logs-entity-filter"
+                          className="nokam-account__label"
+                        >
+                          Entity Type
+                        </label>
+                        <select
+                          id="nokam-admin-audit-logs-entity-filter"
+                          className="nokam-account__select"
+                          style={{ width: '100%' }}
+                          value={auditLogsEntityTypeFilter}
+                          disabled={isAuditLogsRefreshing}
+                          onChange={(event) =>
+                            handleAuditLogsEntityTypeFilterChange(
+                              event.target.value
+                            )
+                          }
+                        >
+                          <option value="all">All</option>
+                          {AUDIT_ENTITY_TYPE_FILTER_OPTIONS.map((entity) => (
+                            <option key={entity} value={entity}>
+                              {formatAuditEntityTypeLabel(entity)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div
+                        className="nokam-account__field"
+                        style={{ margin: 0, minWidth: '205px' }}
+                      >
+                        <label
+                          htmlFor="nokam-admin-audit-logs-action-filter"
+                          className="nokam-account__label"
+                        >
+                          Action
+                        </label>
+                        <select
+                          id="nokam-admin-audit-logs-action-filter"
+                          className="nokam-account__select"
+                          style={{ width: '100%' }}
+                          value={auditLogsActionFilter}
+                          disabled={isAuditLogsRefreshing}
+                          onChange={(event) =>
+                            handleAuditLogsActionFilterChange(
+                              event.target.value
+                            )
+                          }
+                        >
+                          <option value="all">All</option>
+                          {AUDIT_ACTION_FILTER_OPTIONS.map((action) => (
+                            <option key={action} value={action}>
+                              {formatAuditActionLabel(action)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className="nokam-account__inline-status"
+                    role="note"
+                    style={{ marginBottom: '1rem' }}
+                  >
+                    <Info size={15} strokeWidth={1.6} aria-hidden="true" />
+                    <span>
+                      Results are limited to the latest{' '}
+                      {formatCount(ADMIN_MAX_LIST_LIMIT)} audit records.
+                      {isAuditLogsLimitReached
+                        ? ' The limit has been reached; older records are not displayed.'
+                        : ''}
+                    </span>
+                  </div>
+
+                  {auditLogsState === 'idle' || auditLogsState === 'loading' ? (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      aria-busy="true"
+                      style={{ paddingBlock: '1.5rem' }}
+                    >
+                      <p
+                        className="nokam-account__aside-copy"
+                        style={{ marginTop: 0 }}
+                      >
+                        Loading audit logs from the connected database...
+                      </p>
+                      <span
+                        className="nokam-route-fallback__rule"
+                        aria-hidden="true"
+                        style={{ display: 'block' }}
+                      />
+                    </div>
+                  ) : auditLogsState === 'error' ||
+                    !isAuditLogsSessionMatched ? (
+                    <div style={{ paddingBlock: '0.5rem' }}>
+                      <div className="nokam-account__form-error" role="alert">
+                        <AlertCircle
+                          size={16}
+                          strokeWidth={1.6}
+                          aria-hidden="true"
+                          className="nokam-account__inline-icon"
+                        />
+                        <span>
+                          {auditLogsErrorMessage ??
+                            'Unable to load audit logs right now.'}
+                        </span>
+                      </div>
+                      <div
+                        className="nokam-account__edit-actions"
+                        style={{ marginTop: '1rem' }}
+                      >
+                        <button
+                          type="button"
+                          className="nokam-btn nokam-btn--primary"
+                          disabled={
+                            isAuditLogsRefreshing || isMutationInProgress
+                          }
+                          onClick={handleRefreshAuditLogs}
+                        >
+                          <RefreshCw
+                            size={16}
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {isAuditLogsRefreshing ? 'Retrying...' : 'Retry'}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : auditLogs.length === 0 ? (
+                    hasAuditLogsServerFilter ? (
+                      <div className="nokam-orders-empty">
+                        <p className="nokam-account__aside-copy">
+                          No audit records match the selected filters.
+                        </p>
+                        <button
+                          type="button"
+                          className="nokam-account__text-action"
+                          disabled={isAuditLogsRefreshing}
+                          onClick={handleClearAuditLogsFilters}
+                        >
+                          Clear Filters
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="nokam-orders-empty">
+                        <p className="nokam-account__aside-copy">
+                          No audit records were found in the connected database.
+                        </p>
+                      </div>
+                    )
+                  ) : filteredAuditLogs.length === 0 ? (
+                    <div className="nokam-orders-empty">
+                      <p className="nokam-account__aside-copy">
+                        {hasAuditLogsServerFilter
+                          ? 'No audit records match the current search and filters.'
+                          : 'No audit records match the current search.'}
+                      </p>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          gap: '1rem',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <button
+                          type="button"
+                          className="nokam-account__text-action"
+                          onClick={() => setAuditLogsSearchQuery('')}
+                        >
+                          Clear Search
+                        </button>
+                        {hasAuditLogsServerFilter && (
+                          <button
+                            type="button"
+                            className="nokam-account__text-action"
+                            disabled={isAuditLogsRefreshing}
+                            onClick={handleClearAuditLogsFilters}
+                          >
+                            Clear Filters
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <p
+                        className="nokam-order-card__date"
+                        style={{
+                          marginBottom: '1rem',
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        {hasAuditLogsSearch
+                          ? `${formatCount(
+                              filteredAuditLogs.length
+                            )} of ${formatCount(auditLogs.length)}`
+                          : formatCount(filteredAuditLogs.length)}{' '}
+                        {filteredAuditLogs.length === 1
+                          ? 'audit record'
+                          : 'audit records'}{' '}
+                        {hasAuditLogsSearch ? 'matched' : 'loaded'}
+                        {auditLogsEntityTypeFilter !== 'all' && (
+                          <>
+                            <span aria-hidden="true"> · </span>
+                            Entity:{' '}
+                            {formatAuditEntityTypeLabel(
+                              auditLogsEntityTypeFilter
+                            )}
+                          </>
+                        )}
+                        {auditLogsActionFilter !== 'all' && (
+                          <>
+                            <span aria-hidden="true"> · </span>
+                            Action:{' '}
+                            {formatAuditActionLabel(auditLogsActionFilter)}
+                          </>
+                        )}
+                      </p>
+
+                      <ul className="nokam-order-list">
+                        {filteredAuditLogs.map((log) => {
+                          const actionLabel = formatAuditActionLabel(log.action);
+                          const entityTypeLabel = formatAuditEntityTypeLabel(
+                            log.entityType
+                          );
+                          const safeMetadata = extractSafeAuditMetadata(
+                            log.action,
+                            log.metadata
+                          );
+
+                          return (
+                            <li key={log.id} className="nokam-order-card">
+                              <div className="nokam-order-card__head">
+                                <div style={{ minWidth: 0 }}>
+                                  <p
+                                    className="nokam-order-card__number"
+                                    style={{ overflowWrap: 'anywhere' }}
+                                  >
+                                    {actionLabel}
+                                  </p>
+                                  <p
+                                    className="nokam-order-card__date"
+                                    style={{
+                                      fontVariantNumeric: 'tabular-nums',
+                                      overflowWrap: 'anywhere',
+                                    }}
+                                  >
+                                    {formatGeneratedAt(log.createdAt)}
+                                    <span aria-hidden="true"> · </span>
+                                    {formatSafeAuditText(
+                                      log.action,
+                                      'unknown'
+                                    )}
+                                  </p>
+                                </div>
+
+                                <div className="nokam-order-card__meta">
+                                  <span
+                                    className="nokam-order-status"
+                                    style={
+                                      log.entityType === 'unknown'
+                                        ? { color: '#842E20' }
+                                        : undefined
+                                    }
+                                  >
+                                    {entityTypeLabel}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <dl
+                                className="nokam-account__dl"
+                                style={{
+                                  borderTop: 'none',
+                                  marginTop: '0.75rem',
+                                  overflowWrap: 'anywhere',
+                                }}
+                              >
+                                <MetricRow
+                                  label="Reason"
+                                  value={formatSafeAuditText(
+                                    log.reason,
+                                    'No reason recorded'
+                                  )}
+                                />
+                                <MetricRow
+                                  label="Entity ID"
+                                  value={formatSafeAuditText(
+                                    log.entityId,
+                                    'Unavailable'
+                                  )}
+                                />
+                                <MetricRow
+                                  label="Actor ID"
+                                  value={formatSafeAuditText(
+                                    log.actorId,
+                                    'System / Unavailable'
+                                  )}
+                                />
+                                {safeMetadata.length > 0 ? (
+                                  safeMetadata.map((entry) => (
+                                    <MetricRow
+                                      key={entry.label}
+                                      label={entry.label}
+                                      value={entry.value}
+                                    />
+                                  ))
+                                ) : (
+                                  <MetricRow
+                                    label="Metadata"
+                                    value="No summary available for this action"
+                                  />
+                                )}
+                              </dl>
+                            </li>
+                          );
+                        })}
                       </ul>
                     </>
                   )}
